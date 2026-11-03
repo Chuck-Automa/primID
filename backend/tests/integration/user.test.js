@@ -5,8 +5,8 @@ const { generateAccessToken } = require('../../src/shared/utils/jwt.util');
 
 const USER_ID = 'user-uuid-me-test';
 
-function authHeader(userId = USER_ID, tier = 2) {
-  return { Authorization: `Bearer ${generateAccessToken(userId, tier)}` };
+async function authHeader(userId = USER_ID, tier = 2) {
+  return { Authorization: `Bearer ${await generateAccessToken(userId, tier)}` };
 }
 
 function makeUser(overrides = {}) {
@@ -44,7 +44,7 @@ describe('GET /api/user/me', () => {
 
     const res = await request(app)
       .get('/api/user/me')
-      .set(authHeader());
+      .set(await authHeader());
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
@@ -58,7 +58,7 @@ describe('GET /api/user/me', () => {
 
     const res = await request(app)
       .get('/api/user/me')
-      .set(authHeader());
+      .set(await authHeader());
 
     expect(res.body.user).not.toHaveProperty('phoneNumber');
     expect(res.body.user).not.toHaveProperty('phone_number');
@@ -70,7 +70,7 @@ describe('GET /api/user/me', () => {
 
     const res = await request(app)
       .get('/api/user/me')
-      .set(authHeader());
+      .set(await authHeader());
 
     expect(res.body.user).not.toHaveProperty('oauthSub');
     expect(res.body.user).not.toHaveProperty('oauth_sub');
@@ -82,7 +82,7 @@ describe('GET /api/user/me', () => {
 
     const res = await request(app)
       .get('/api/user/me')
-      .set(authHeader());
+      .set(await authHeader());
 
     expect(res.body.user).not.toHaveProperty('phoneNumberHmac');
     expect(res.body.user).not.toHaveProperty('oauthSubHmac');
@@ -96,7 +96,7 @@ describe('GET /api/user/me', () => {
 
     const res = await request(app)
       .get('/api/user/me')
-      .set(authHeader());
+      .set(await authHeader());
 
     expect(res.body.user.biometricEverUsed).toBe(true);
     expect(res.body.user).not.toHaveProperty('biometricLastUsedAt');
@@ -108,7 +108,7 @@ describe('GET /api/user/me', () => {
 
     const res = await request(app)
       .get('/api/user/me')
-      .set(authHeader());
+      .set(await authHeader());
 
     expect(res.body.user.biometricEverUsed).toBe(false);
   });
@@ -133,7 +133,7 @@ describe('PATCH /api/user/me', () => {
 
     const res = await request(app)
       .patch('/api/user/me')
-      .set(authHeader())
+      .set(await authHeader())
       .send({});
 
     expect(res.status).toBe(200);
@@ -144,7 +144,7 @@ describe('PATCH /api/user/me', () => {
     mockAuthTombstone();
     const res = await request(app)
       .patch('/api/user/me')
-      .set(authHeader())
+      .set(await authHeader())
       .send({ currentTier: 0 });
 
     expect(res.status).toBe(400);
@@ -155,7 +155,7 @@ describe('PATCH /api/user/me', () => {
     mockAuthTombstone();
     const res = await request(app)
       .patch('/api/user/me')
-      .set(authHeader())
+      .set(await authHeader())
       .send({ phoneVerified: true });
 
     expect(res.status).toBe(400);
@@ -165,7 +165,7 @@ describe('PATCH /api/user/me', () => {
     mockAuthTombstone();
     const res = await request(app)
       .patch('/api/user/me')
-      .set(authHeader())
+      .set(await authHeader())
       .send({ oauthProvider: 'google' });
 
     expect(res.status).toBe(400);
@@ -175,7 +175,7 @@ describe('PATCH /api/user/me', () => {
     mockAuthTombstone();
     const res = await request(app)
       .patch('/api/user/me')
-      .set(authHeader())
+      .set(await authHeader())
       .send({ walletAddress: '0xabc' });
 
     expect(res.status).toBe(400);

@@ -7,8 +7,8 @@ const USER_ID = 'social-user-uuid-111';
 const OTHER_USER_ID = 'social-other-uuid-222';
 const ACCOUNT_ID = 'social-acct-uuid-333';
 
-function authHeader(userId = USER_ID, tier = 3) {
-  return { Authorization: `Bearer ${generateAccessToken(userId, tier)}` };
+async function authHeader(userId = USER_ID, tier = 3) {
+  return { Authorization: `Bearer ${await generateAccessToken(userId, tier)}` };
 }
 
 function makeAccount(overrides = {}) {
@@ -38,7 +38,7 @@ describe('GET /api/social-accounts', () => {
 
     const res = await request(app)
       .get('/api/social-accounts')
-      .set(authHeader());
+      .set(await authHeader());
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
@@ -52,7 +52,7 @@ describe('GET /api/social-accounts', () => {
 
     const res = await request(app)
       .get('/api/social-accounts')
-      .set(authHeader());
+      .set(await authHeader());
 
     expect(res.status).toBe(200);
     expect(res.body.accounts).toHaveLength(0);
@@ -72,7 +72,7 @@ describe('POST /api/social-accounts', () => {
 
     const res = await request(app)
       .post('/api/social-accounts')
-      .set(authHeader())
+      .set(await authHeader())
       .send({ platform: 'github', handle: 'chuck-dev', isPublic: true });
 
     expect(res.status).toBe(201);
@@ -87,7 +87,7 @@ describe('POST /api/social-accounts', () => {
 
     await request(app)
       .post('/api/social-accounts')
-      .set(authHeader())
+      .set(await authHeader())
       .send({ platform: 'Farcaster', handle: 'chuck.eth', isPublic: true });
 
     expect(prisma.socialAccount.create).toHaveBeenCalledWith(
@@ -110,7 +110,7 @@ describe('POST /api/social-accounts', () => {
 
     const res = await request(app)
       .post('/api/social-accounts')
-      .set(authHeader())
+      .set(await authHeader())
       .send({ platform: 'github', handle: 'chuck-dev', isPublic: true });
 
     expect(res.status).toBe(201);
@@ -122,7 +122,7 @@ describe('POST /api/social-accounts', () => {
     mockAuthTombstone();
     const res = await request(app)
       .post('/api/social-accounts')
-      .set(authHeader())
+      .set(await authHeader())
       .send({ platform: 'snapchat', handle: 'chuck', isPublic: false });
 
     expect(res.status).toBe(400);
@@ -133,7 +133,7 @@ describe('POST /api/social-accounts', () => {
     mockAuthTombstone();
     const res = await request(app)
       .post('/api/social-accounts')
-      .set(authHeader())
+      .set(await authHeader())
       .send({ handle: 'chuck-dev' });
 
     expect(res.status).toBe(400);
@@ -143,7 +143,7 @@ describe('POST /api/social-accounts', () => {
     mockAuthTombstone();
     const res = await request(app)
       .post('/api/social-accounts')
-      .set(authHeader())
+      .set(await authHeader())
       .send({ platform: 'github' });
 
     expect(res.status).toBe(400);
@@ -175,7 +175,7 @@ describe('POST /api/social-accounts', () => {
 
       const res = await request(app)
         .post('/api/social-accounts')
-        .set(authHeader())
+        .set(await authHeader())
         .send({ platform, handle, isPublic: false });
 
       expect(res.status).toBe(201);
@@ -201,7 +201,7 @@ describe('PATCH /api/social-accounts/:id/remove', () => {
 
     const res = await request(app)
       .patch(`/api/social-accounts/${ACCOUNT_ID}/remove`)
-      .set(authHeader());
+      .set(await authHeader());
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
@@ -216,7 +216,7 @@ describe('PATCH /api/social-accounts/:id/remove', () => {
 
     const res = await request(app)
       .patch(`/api/social-accounts/${ACCOUNT_ID}/remove`)
-      .set(authHeader(USER_ID));
+      .set(await authHeader(USER_ID));
 
     expect(res.status).toBe(403);
   });
@@ -227,7 +227,7 @@ describe('PATCH /api/social-accounts/:id/remove', () => {
 
     const res = await request(app)
       .patch(`/api/social-accounts/${ACCOUNT_ID}/remove`)
-      .set(authHeader());
+      .set(await authHeader());
 
     expect(res.status).toBe(404);
   });
@@ -240,7 +240,7 @@ describe('PATCH /api/social-accounts/:id/remove', () => {
 
     const res = await request(app)
       .patch(`/api/social-accounts/${ACCOUNT_ID}/remove`)
-      .set(authHeader());
+      .set(await authHeader());
 
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/already removed/i);
@@ -260,7 +260,7 @@ describe('PATCH /api/social-accounts/:id/remove', () => {
 
     await request(app)
       .patch(`/api/social-accounts/${ACCOUNT_ID}/remove`)
-      .set(authHeader());
+      .set(await authHeader());
 
     expect(updateSpy).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -13,7 +13,7 @@ const authenticate = async (req, res, next) => {
       });
     }
 
-    const decoded = verifyAccessToken(token);
+    const decoded = await verifyAccessToken(token);
 
     if (!decoded.sub) {
       return res.status(401).json({
@@ -34,7 +34,7 @@ const authenticate = async (req, res, next) => {
     req.userId = decoded.sub;
     next();
   } catch (error) {
-    if (error.name === 'TokenExpiredError') {
+    if (error.code === 'ERR_JWT_EXPIRED') {
       return res.status(401).json({
         success: false,
         code: 'TOKEN_EXPIRED',

@@ -9,8 +9,8 @@ const SUBJECT_ID = 'b1eebc99-9c0b-4ef8-bb6d-6bb9bd380a22';
 const THIRD_ID   = 'c2eebc99-9c0b-4ef8-bb6d-6bb9bd380a33';
 const ATTEST_ID  = 'd3eebc99-9c0b-4ef8-bb6d-6bb9bd380a44';
 
-function authHeader(userId = ISSUER_ID, tier = 2) {
-  return { Authorization: `Bearer ${generateAccessToken(userId, tier)}` };
+async function authHeader(userId = ISSUER_ID, tier = 2) {
+  return { Authorization: `Bearer ${await generateAccessToken(userId, tier)}` };
 }
 
 function makeAttestation(overrides = {}) {
@@ -51,7 +51,7 @@ describe('POST /api/attestations', () => {
 
     const res = await request(app)
       .post('/api/attestations')
-      .set(authHeader(ISSUER_ID, 2))
+      .set(await authHeader(ISSUER_ID, 2))
       .send({ subjectUserId: SUBJECT_ID, attestationType: 'vouches_for' });
 
     expect(res.status).toBe(201);
@@ -74,7 +74,7 @@ describe('POST /api/attestations', () => {
 
     const res = await request(app)
       .post('/api/attestations')
-      .set(authHeader(ISSUER_ID, 2))
+      .set(await authHeader(ISSUER_ID, 2))
       .send({ platform: 'github', handle: 'chuck-automa', attestationType: 'vouches_for' });
 
     expect(res.status).toBe(201);
@@ -88,7 +88,7 @@ describe('POST /api/attestations', () => {
 
     const res = await request(app)
       .post('/api/attestations')
-      .set(authHeader(ISSUER_ID, 2))
+      .set(await authHeader(ISSUER_ID, 2))
       .send({ platform: 'github', handle: 'nobody', attestationType: 'vouches_for' });
 
     expect(res.status).toBe(404);
@@ -107,7 +107,7 @@ describe('POST /api/attestations', () => {
 
     const res = await request(app)
       .post('/api/attestations')
-      .set(authHeader(ISSUER_ID, 2))
+      .set(await authHeader(ISSUER_ID, 2))
       .send({ platform: 'github', handle: 'disputed', attestationType: 'vouches_for' });
 
     expect(res.status).toBe(409);
@@ -120,7 +120,7 @@ describe('POST /api/attestations', () => {
 
     const res = await request(app)
       .post('/api/attestations')
-      .set(authHeader(ISSUER_ID, 2))
+      .set(await authHeader(ISSUER_ID, 2))
       .send({ attestationType: 'vouches_for' });
 
     expect(res.status).toBe(400);
@@ -131,7 +131,7 @@ describe('POST /api/attestations', () => {
 
     const res = await request(app)
       .post('/api/attestations')
-      .set(authHeader(ISSUER_ID, 3))
+      .set(await authHeader(ISSUER_ID, 3))
       .send({ subjectUserId: SUBJECT_ID, attestationType: 'vouches_for' });
 
     expect(res.status).toBe(403);
@@ -143,7 +143,7 @@ describe('POST /api/attestations', () => {
 
     const res = await request(app)
       .post('/api/attestations')
-      .set(authHeader(ISSUER_ID, null))
+      .set(await authHeader(ISSUER_ID, null))
       .send({ subjectUserId: SUBJECT_ID, attestationType: 'vouches_for' });
 
     expect(res.status).toBe(403);
@@ -155,7 +155,7 @@ describe('POST /api/attestations', () => {
 
     const res = await request(app)
       .post('/api/attestations')
-      .set(authHeader(ISSUER_ID, 2))
+      .set(await authHeader(ISSUER_ID, 2))
       .send({ subjectUserId: ISSUER_ID, attestationType: 'vouches_for' });
 
     expect(res.status).toBe(400);
@@ -169,7 +169,7 @@ describe('POST /api/attestations', () => {
 
     const res = await request(app)
       .post('/api/attestations')
-      .set(authHeader(ISSUER_ID, 2))
+      .set(await authHeader(ISSUER_ID, 2))
       .send({ subjectUserId: 'e4eebc99-9c0b-4ef8-bb6d-6bb9bd380a55', attestationType: 'vouches_for' });
 
     expect(res.status).toBe(404);
@@ -181,7 +181,7 @@ describe('POST /api/attestations', () => {
 
     const res = await request(app)
       .post('/api/attestations')
-      .set(authHeader(ISSUER_ID, 2))
+      .set(await authHeader(ISSUER_ID, 2))
       .send({ subjectUserId: SUBJECT_ID });
 
     expect(res.status).toBe(400);
@@ -193,7 +193,7 @@ describe('POST /api/attestations', () => {
 
     const res = await request(app)
       .post('/api/attestations')
-      .set(authHeader(ISSUER_ID, 2))
+      .set(await authHeader(ISSUER_ID, 2))
       .send({ subjectUserId: 'not-a-uuid', attestationType: 'vouches_for' });
 
     expect(res.status).toBe(400);
@@ -215,7 +215,7 @@ describe('POST /api/attestations', () => {
 
     const res = await request(app)
       .post('/api/attestations')
-      .set(authHeader(ISSUER_ID, 2))
+      .set(await authHeader(ISSUER_ID, 2))
       .send({ subjectUserId: SUBJECT_ID, attestationType: 'vouches_for' });
 
     expect(res.status).toBe(429);
@@ -229,7 +229,7 @@ describe('POST /api/attestations', () => {
 
     const res = await request(app)
       .post('/api/attestations')
-      .set(authHeader(ISSUER_ID, 2))
+      .set(await authHeader(ISSUER_ID, 2))
       .send({ subjectUserId: SUBJECT_ID, attestationType: 'vouches_for' });
 
     expect(res.status).toBe(429);
@@ -243,7 +243,7 @@ describe('GET /api/attestations', () => {
 
     const res = await request(app)
       .get('/api/attestations')
-      .set(authHeader());
+      .set(await authHeader());
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
@@ -264,7 +264,7 @@ describe('GET /api/attestations/:id', () => {
 
     const res = await request(app)
       .get(`/api/attestations/${ATTEST_ID}`)
-      .set(authHeader(ISSUER_ID));
+      .set(await authHeader(ISSUER_ID));
 
     expect(res.status).toBe(200);
     expect(res.body.attestation.id).toBe(ATTEST_ID);
@@ -276,7 +276,7 @@ describe('GET /api/attestations/:id', () => {
 
     const res = await request(app)
       .get(`/api/attestations/${ATTEST_ID}`)
-      .set(authHeader(SUBJECT_ID));
+      .set(await authHeader(SUBJECT_ID));
 
     expect(res.status).toBe(200);
   });
@@ -287,7 +287,7 @@ describe('GET /api/attestations/:id', () => {
 
     const res = await request(app)
       .get(`/api/attestations/${ATTEST_ID}`)
-      .set(authHeader(THIRD_ID));
+      .set(await authHeader(THIRD_ID));
 
     expect(res.status).toBe(403);
   });
@@ -298,7 +298,7 @@ describe('GET /api/attestations/:id', () => {
 
     const res = await request(app)
       .get(`/api/attestations/${ATTEST_ID}`)
-      .set(authHeader(ISSUER_ID));
+      .set(await authHeader(ISSUER_ID));
 
     expect(res.status).toBe(404);
   });
@@ -315,7 +315,7 @@ describe('PATCH /api/attestations/:id/consent', () => {
 
     const res = await request(app)
       .patch(`/api/attestations/${ATTEST_ID}/consent`)
-      .set(authHeader(SUBJECT_ID));
+      .set(await authHeader(SUBJECT_ID));
 
     expect(res.status).toBe(200);
     expect(res.body.attestation.consentGivenAt).not.toBeNull();
@@ -328,7 +328,7 @@ describe('PATCH /api/attestations/:id/consent', () => {
 
     const res = await request(app)
       .patch(`/api/attestations/${ATTEST_ID}/consent`)
-      .set(authHeader(ISSUER_ID));
+      .set(await authHeader(ISSUER_ID));
 
     expect(res.status).toBe(403);
     expect(res.body.message).toMatch(/subject/i);
@@ -342,7 +342,7 @@ describe('PATCH /api/attestations/:id/consent', () => {
 
     const res = await request(app)
       .patch(`/api/attestations/${ATTEST_ID}/consent`)
-      .set(authHeader(SUBJECT_ID));
+      .set(await authHeader(SUBJECT_ID));
 
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/already/i);
@@ -354,7 +354,7 @@ describe('PATCH /api/attestations/:id/consent', () => {
 
     const res = await request(app)
       .patch(`/api/attestations/${ATTEST_ID}/consent`)
-      .set(authHeader(SUBJECT_ID));
+      .set(await authHeader(SUBJECT_ID));
 
     expect(res.status).toBe(404);
   });
@@ -369,7 +369,7 @@ describe('POST /api/attestations/:id/revoke', () => {
 
     const res = await request(app)
       .post(`/api/attestations/${ATTEST_ID}/revoke`)
-      .set(authHeader(ISSUER_ID));
+      .set(await authHeader(ISSUER_ID));
 
     expect(res.status).toBe(200);
     expect(res.body.attestation.revokedAt).not.toBeNull();
@@ -383,7 +383,7 @@ describe('POST /api/attestations/:id/revoke', () => {
 
     const res = await request(app)
       .post(`/api/attestations/${ATTEST_ID}/revoke`)
-      .set(authHeader(SUBJECT_ID));
+      .set(await authHeader(SUBJECT_ID));
 
     expect(res.status).toBe(200);
   });
@@ -394,7 +394,7 @@ describe('POST /api/attestations/:id/revoke', () => {
 
     const res = await request(app)
       .post(`/api/attestations/${ATTEST_ID}/revoke`)
-      .set(authHeader(THIRD_ID));
+      .set(await authHeader(THIRD_ID));
 
     expect(res.status).toBe(403);
   });
@@ -407,7 +407,7 @@ describe('POST /api/attestations/:id/revoke', () => {
 
     const res = await request(app)
       .post(`/api/attestations/${ATTEST_ID}/revoke`)
-      .set(authHeader(ISSUER_ID));
+      .set(await authHeader(ISSUER_ID));
 
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/already revoked/i);
@@ -419,7 +419,7 @@ describe('POST /api/attestations/:id/revoke', () => {
 
     const res = await request(app)
       .post(`/api/attestations/${ATTEST_ID}/revoke`)
-      .set(authHeader(ISSUER_ID));
+      .set(await authHeader(ISSUER_ID));
 
     expect(res.status).toBe(404);
   });
@@ -433,7 +433,7 @@ describe('POST /api/attestations/:id/revoke', () => {
 
     await request(app)
       .post(`/api/attestations/${ATTEST_ID}/revoke`)
-      .set(authHeader(ISSUER_ID));
+      .set(await authHeader(ISSUER_ID));
 
     // Must call update (soft-revoke), never delete
     expect(updateSpy).toHaveBeenCalledWith(

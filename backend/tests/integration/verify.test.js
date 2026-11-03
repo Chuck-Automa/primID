@@ -1,6 +1,7 @@
 const request = require('supertest');
 const app = require('../../src/app');
 const prisma = require('../../src/shared/db/prisma');
+const { generateAccessToken } = require('../../src/shared/utils/jwt.util');
 
 const PHONE = '+15555550102';
 const TEST_GOOGLE_CLIENT_ID = 'test-google-client-id';
@@ -39,14 +40,9 @@ function mockAuthTombstone() {
   prisma.user.findUnique.mockResolvedValueOnce({ gdprErasedAt: null });
 }
 
-// Signs a test access token using the updated claim names (sub, current_tier).
-function makeAuthToken(userId = 'uid-verify-test', tier = 3) {
-  const jwt = require('../../vendor/jsonwebtoken');
-  return jwt.sign(
-    { sub: userId, current_tier: tier },
-    process.env.JWT_SECRET || 'test-secret-not-for-production',
-    { expiresIn: '1h' }
-  );
+// Signs a test access token through the production util (sub, current_tier claims).
+async function makeAuthToken(userId = 'uid-verify-test', tier = 3) {
+  return generateAccessToken(userId, tier);
 }
 
 describe('POST /api/verify/phone/initiate', () => {
@@ -241,7 +237,7 @@ describe('POST /api/verify/oauth — authenticated upgrade path', () => {
 
     const res = await request(app)
       .post('/api/verify/oauth')
-      .set('Authorization', `Bearer ${makeAuthToken()}`)
+      .set('Authorization', `Bearer ${await makeAuthToken()}`)
       .send({ provider: 'google', token: 'valid-google-id-token' });
 
     expect(res.status).toBe(200);
@@ -264,7 +260,7 @@ describe('POST /api/verify/oauth — authenticated upgrade path', () => {
 
     const res = await request(app)
       .post('/api/verify/oauth')
-      .set('Authorization', `Bearer ${makeAuthToken()}`)
+      .set('Authorization', `Bearer ${await makeAuthToken()}`)
       .send({ provider: 'apple', token: 'apple_test_token' });
 
     expect(res.status).toBe(200);
@@ -283,7 +279,7 @@ describe('POST /api/verify/oauth — authenticated upgrade path', () => {
 
     const res = await request(app)
       .post('/api/verify/oauth')
-      .set('Authorization', `Bearer ${makeAuthToken('uid-verify-test')}`)
+      .set('Authorization', `Bearer ${await makeAuthToken('uid-verify-test')}`)
       .send({ provider: 'google', token: 'valid-google-id-token' });
 
     expect(res.status).toBe(409);
@@ -299,7 +295,7 @@ describe('POST /api/verify/oauth — authenticated upgrade path', () => {
     mockAuthTombstone();
     const res = await request(app)
       .post('/api/verify/oauth')
-      .set('Authorization', `Bearer ${makeAuthToken()}`)
+      .set('Authorization', `Bearer ${await makeAuthToken()}`)
       .send({ provider: 'google', token: 'bad-token' });
 
     expect(res.status).toBe(401);
@@ -312,7 +308,7 @@ describe('POST /api/verify/oauth — authenticated upgrade path', () => {
     mockAuthTombstone();
     const res = await request(app)
       .post('/api/verify/oauth')
-      .set('Authorization', `Bearer ${makeAuthToken()}`)
+      .set('Authorization', `Bearer ${await makeAuthToken()}`)
       .send({ provider: 'apple', token: 'any-apple-token' });
 
     process.env.NODE_ENV = original;
@@ -323,7 +319,7 @@ describe('POST /api/verify/oauth — authenticated upgrade path', () => {
     mockAuthTombstone();
     const res = await request(app)
       .post('/api/verify/oauth')
-      .set('Authorization', `Bearer ${makeAuthToken()}`)
+      .set('Authorization', `Bearer ${await makeAuthToken()}`)
       .send({ provider: 'twitter', token: 'some-token' });
     expect(res.status).toBe(400);
   });
@@ -332,7 +328,7 @@ describe('POST /api/verify/oauth — authenticated upgrade path', () => {
     mockAuthTombstone();
     const res = await request(app)
       .post('/api/verify/oauth')
-      .set('Authorization', `Bearer ${makeAuthToken()}`)
+      .set('Authorization', `Bearer ${await makeAuthToken()}`)
       .send({ provider: 'google' });
     expect(res.status).toBe(400);
   });

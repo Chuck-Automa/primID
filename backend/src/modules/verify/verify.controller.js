@@ -174,7 +174,7 @@ const getPhoneStatus = async (req, res, next) => {
     });
 
     user = await computeAndSaveTier(user.id);
-    const accessToken = generateAccessToken(user.id, user.currentTier);
+    const accessToken = await generateAccessToken(user.id, user.currentTier);
 
     return res.status(200).json({
       success:     true,
@@ -320,7 +320,7 @@ const verifyOAuth = async (req, res, next) => {
 
     user = await computeAndSaveTier(user.id);
 
-    const accessToken  = generateAccessToken(user.id, user.currentTier);
+    const accessToken  = await generateAccessToken(user.id, user.currentTier);
     const rawRefresh   = generateRefreshToken();
     const tokenHash    = hashToken(rawRefresh);
     const expiresAt    = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);

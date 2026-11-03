@@ -2,8 +2,12 @@ const { scrubForLog } = require('./loggerScrub');
 
 const statusMap = new Map([
   ['ValidationError', 400],
-  ['JsonWebTokenError', 401],
-  ['TokenExpiredError', 401],
+  ['ERR_JWT_EXPIRED', 401],
+  ['ERR_JWT_INVALID', 401],
+  ['ERR_JWS_INVALID', 401],
+  ['ERR_JWS_SIGNATURE_VERIFICATION_FAILED', 401],
+  ['ERR_JWT_CLAIM_VALIDATION_FAILED', 401],
+  ['ERR_JOSE_ALG_NOT_ALLOWED', 401],
   ['P2002', 409],
   ['P2025', 404],
   ['P2003', 400],
@@ -13,8 +17,12 @@ const statusMap = new Map([
 const friendlyMessages = new Map([
   ['P2002', 'This information is already in use.'],
   ['P2025', 'The requested resource was not found.'],
-  ['JsonWebTokenError', 'Your session is invalid. Please log in again.'],
-  ['TokenExpiredError', 'Your session has expired. Please log in again.'],
+  ['ERR_JWT_EXPIRED', 'Your session has expired. Please log in again.'],
+  ['ERR_JWT_INVALID', 'Your session is invalid. Please log in again.'],
+  ['ERR_JWS_INVALID', 'Your session is invalid. Please log in again.'],
+  ['ERR_JWS_SIGNATURE_VERIFICATION_FAILED', 'Your session is invalid. Please log in again.'],
+  ['ERR_JWT_CLAIM_VALIDATION_FAILED', 'Your session is invalid. Please log in again.'],
+  ['ERR_JOSE_ALG_NOT_ALLOWED', 'Your session is invalid. Please log in again.'],
   ['ValidationError', 'Please check your input and try again.'],
 ]);
 

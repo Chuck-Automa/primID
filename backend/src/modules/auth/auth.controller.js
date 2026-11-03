@@ -133,7 +133,7 @@ const refresh = async (req, res, next) => {
       data:  { rotatedAt: new Date(), replacedBy: newRow.id },
     });
 
-    const accessToken = generateAccessToken(row.user.id, row.user.currentTier);
+    const accessToken = await generateAccessToken(row.user.id, row.user.currentTier);
 
     setRefreshCookie(res, newRawToken);
 
