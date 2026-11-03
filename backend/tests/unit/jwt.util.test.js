@@ -8,7 +8,7 @@ const {
 const USER_ID = 'abc-123-user-id';
 
 // Fixtures below were signed with the JWT_SECRET in tests/setup.js.
-// Signed by the retired jsonwebtoken implementation; exp 2100-01-01.
+// Signed by the retired pre-jose JWT library (vendored 9.0.3); exp 2100-01-01.
 const LEGACY_HS256 = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJsZWdhY3ktdXNlci1pZCIsImN1cnJlbnRfdGllciI6MiwiaWF0IjoxNzY3MjI1NjAwLCJleHAiOjQxMDI0NDQ4MDB9.vASmU13DOaNksI4wxQuOxLew_Qu1zkQyZTxHTaySfS0';
 // Same claims, HS512 with the same secret; must be rejected by the alg allowlist.
 const HS512 = 'eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJsZWdhY3ktdXNlci1pZCIsImN1cnJlbnRfdGllciI6MiwiaWF0IjoxNzY3MjI1NjAwLCJleHAiOjQxMDI0NDQ4MDB9.QYYKQz5eb_JVGg54gGkCGO5G4x_up9TWCdsTsu5kEJxK1nI6OPWn-TNUnhBRkSKJj9hfzN4oTckEI-5GrAKodQ';
@@ -92,7 +92,7 @@ describe('verifyAccessToken', () => {
     await expect(verifyAccessToken('not.a.jwt')).rejects.toThrow();
   });
 
-  test('verifies a token signed by the retired jsonwebtoken implementation', async () => {
+  test('verifies a token signed by the retired pre-jose JWT library', async () => {
     const payload = await verifyAccessToken(LEGACY_HS256);
     expect(payload.sub).toBe('legacy-user-id');
     expect(payload.current_tier).toBe(2);
