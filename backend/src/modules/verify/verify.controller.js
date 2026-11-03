@@ -1,5 +1,5 @@
 const prisma = require('../../shared/db/prisma');
-const { createRemoteJWKSet, jwtVerify } = require('jose');
+const { createRemoteJWKSet, jwtVerify } = require('../../../vendor/jose');
 const { generateCode, isOnStagingWhitelist } = require('../../shared/utils/otp.util');
 const { computeAndSaveTier } = require('../../shared/utils/computeTier');
 const { generateAccessToken, generateRefreshToken, hashToken } = require('../../shared/utils/jwt.util');

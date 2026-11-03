@@ -29,6 +29,22 @@ To update a vendored package:
 | **Risk reason** | Single maintainer; sits at the front of every phone auth code path |
 | **Import site** | `backend/src/shared/utils/crypto.util.js` |
 
+## jose
+
+| Field | Value |
+|---|---|
+| **Version** | 4.15.9 |
+| **Upstream commit** | `051a18e13c9df98d0cfb7d9a7cca7f3746f23526` (tag `v4.15.9`, github.com/panva/jose; matches npm `gitHead`) |
+| **npm integrity** | `sha512-1vUQX+IdDMVPj4k8kOxgUqlcK518yluMuGZwqlr44FS1ppZB/5GWh4rZG89erpOBOJjU/OBsnCVFfapsRz6nEA==` |
+| **Pinned date** | 2026-11-03 |
+| **Risk reason** | Auth infrastructure; signs and verifies every primID session token and Apple identity token |
+| **Import sites** | `backend/src/shared/utils/jwt.util.js`, `backend/src/modules/verify/verify.controller.js` |
+| **Vendored files** | Only `LICENSE.md`, `package.json`, and `dist/node/cjs/` from the `npm pack` tarball. `dist/browser`, `dist/node/esm`, `dist/types`, and `README.md` are deliberately omitted |
+
+Zero dependencies. The vendored tree's only `require()`s are the Node built-ins `buffer`,
+`crypto`, `events`, `http`, `https`, `util`, and `zlib` — verified with
+`grep -rhoE "require\(\"[^.\"][^\"]*\"\)" vendor/jose/dist/node/cjs | sort -u`.
+
 ## jsonwebtoken
 
 | Field | Value |
