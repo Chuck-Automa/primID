@@ -79,7 +79,8 @@ services:
         sync: false
 
   # ── Frontend (React Static Site) ───────────────────────────────────────────
-  - type: static
+  - type: web
+    runtime: static
     name: primid-frontend
     rootDir: frontend
     buildCommand: npm ci --ignore-scripts && npm run build
