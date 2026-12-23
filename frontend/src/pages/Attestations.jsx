@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import AttestationCard from '../components/AttestationCard';
 import { PLATFORMS } from '../data/platforms';
 import api from '../services/api';

@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import Navbar from '../Navbar';
 
 vi.mock('../../context/AuthContext', () => ({
@@ -9,8 +9,8 @@ vi.mock('../../context/AuthContext', () => ({
 
 const mockNavigate = vi.fn();
 const mockUseLocation = vi.fn();
-vi.mock('react-router-dom', async () => ({
-  ...await vi.importActual('react-router-dom'),
+vi.mock('react-router', async () => ({
+  ...await vi.importActual('react-router'),
   useNavigate: () => mockNavigate,
   useLocation: () => mockUseLocation(),
 }));

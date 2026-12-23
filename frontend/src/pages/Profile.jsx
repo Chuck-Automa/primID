@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import TierBadge from '../components/TierBadge';
 import api from '../services/api';
 import { PLATFORMS } from '../data/platforms';

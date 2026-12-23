@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import Profile from '../Profile';
 
 vi.mock('../../services/api');
@@ -13,8 +13,8 @@ vi.mock('../../context/AuthContext', () => ({
 
 // useNavigate must be mocked since we're not in a real router context
 const mockNavigate = vi.fn();
-vi.mock('react-router-dom', async () => ({
-  ...await vi.importActual('react-router-dom'),
+vi.mock('react-router', async () => ({
+  ...await vi.importActual('react-router'),
   useNavigate: () => mockNavigate,
   useLocation: () => ({ state: null }),
 }));

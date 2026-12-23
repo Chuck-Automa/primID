@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import DeleteAccount from '../DeleteAccount';
 
 const mockDeleteAccount = vi.fn();
@@ -10,8 +10,8 @@ vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({ deleteAccount: mockDeleteAccount }),
 }));
 
-vi.mock('react-router-dom', async () => ({
-  ...await vi.importActual('react-router-dom'),
+vi.mock('react-router', async () => ({
+  ...await vi.importActual('react-router'),
   useNavigate: () => mockNavigate,
 }));
 
