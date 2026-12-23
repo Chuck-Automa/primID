@@ -24,7 +24,7 @@ const providerBtnStyle = (bg, color, border) => ({
   gap: '10px',
 });
 
-const GOOGLE_CLIENT_ID = process.env.REACT_APP_GOOGLE_CLIENT_ID;
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
 export default function OAuthVerify() {
   const navigate = useNavigate();
@@ -113,7 +113,7 @@ export default function OAuthVerify() {
         )}
         onClick={() => googleClientRef.current?.requestAccessToken()}
         disabled={loading || !GOOGLE_CLIENT_ID}
-        title={GOOGLE_CLIENT_ID ? undefined : 'Add REACT_APP_GOOGLE_CLIENT_ID to enable'}
+        title={GOOGLE_CLIENT_ID ? undefined : 'Add VITE_GOOGLE_CLIENT_ID to enable'}
       >
         <span style={{ fontSize: '18px' }}>G</span>
         Continue with Google

@@ -6,24 +6,24 @@ import SocialAccounts from '../SocialAccounts';
 const renderSocialAccounts = () =>
   render(<MemoryRouter><SocialAccounts /></MemoryRouter>);
 
-jest.mock('../../services/api');
+vi.mock('../../services/api');
 import api from '../../services/api';
 
 describe('SocialAccounts page', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     // Must be reset after clearAllMocks to ensure it returns true
-    window.confirm = jest.fn(() => true);
+    window.confirm = vi.fn(() => true);
   });
 
   test('renders heading', async () => {
-    api.get = jest.fn().mockResolvedValue({ data: { accounts: [] } });
+    api.get = vi.fn().mockResolvedValue({ data: { accounts: [] } });
     renderSocialAccounts();
     await waitFor(() => expect(screen.getByText(/Social Accounts/i)).toBeInTheDocument());
   });
 
   test('shows "No social accounts linked yet." when list is empty', async () => {
-    api.get = jest.fn().mockResolvedValue({ data: { accounts: [] } });
+    api.get = vi.fn().mockResolvedValue({ data: { accounts: [] } });
     renderSocialAccounts();
     await waitFor(() =>
       expect(screen.getByText(/no social accounts linked yet/i)).toBeInTheDocument()
@@ -31,7 +31,7 @@ describe('SocialAccounts page', () => {
   });
 
   test('renders existing accounts with platform label and handle', async () => {
-    api.get = jest.fn().mockResolvedValue({
+    api.get = vi.fn().mockResolvedValue({
       data: {
         accounts: [
           { id: 'acc-1', platform: 'github', handle: 'chuck-dev', isPublic: true, removedAt: null },
@@ -44,7 +44,7 @@ describe('SocialAccounts page', () => {
   });
 
   test('shows "Verifiable" label for public platforms', async () => {
-    api.get = jest.fn().mockResolvedValue({
+    api.get = vi.fn().mockResolvedValue({
       data: {
         accounts: [{ id: 'acc-1', platform: 'farcaster', handle: 'chuck.eth', isPublic: true }],
       },
@@ -54,7 +54,7 @@ describe('SocialAccounts page', () => {
   });
 
   test('clicking "+ Add" toggles the add form', async () => {
-    api.get = jest.fn().mockResolvedValue({ data: { accounts: [] } });
+    api.get = vi.fn().mockResolvedValue({ data: { accounts: [] } });
     renderSocialAccounts();
     await waitFor(() => screen.getByText(/Social Accounts/i));
 
@@ -66,8 +66,8 @@ describe('SocialAccounts page', () => {
   });
 
   test('add form submits with selected platform and handle', async () => {
-    api.get = jest.fn().mockResolvedValue({ data: { accounts: [] } });
-    api.post = jest.fn().mockResolvedValue({ data: { success: true } });
+    api.get = vi.fn().mockResolvedValue({ data: { accounts: [] } });
+    api.post = vi.fn().mockResolvedValue({ data: { success: true } });
 
     renderSocialAccounts();
     await waitFor(() => screen.getByText(/Social Accounts/i));
@@ -89,7 +89,7 @@ describe('SocialAccounts page', () => {
   });
 
   test('platform change auto-sets isPublic for public platforms', async () => {
-    api.get = jest.fn().mockResolvedValue({ data: { accounts: [] } });
+    api.get = vi.fn().mockResolvedValue({ data: { accounts: [] } });
     renderSocialAccounts();
     await waitFor(() => screen.getByText(/Social Accounts/i));
 
@@ -104,7 +104,7 @@ describe('SocialAccounts page', () => {
   });
 
   test('platform change auto-unsets isPublic for private platforms', async () => {
-    api.get = jest.fn().mockResolvedValue({ data: { accounts: [] } });
+    api.get = vi.fn().mockResolvedValue({ data: { accounts: [] } });
     renderSocialAccounts();
     await waitFor(() => screen.getByText(/Social Accounts/i));
 
@@ -118,8 +118,8 @@ describe('SocialAccounts page', () => {
   });
 
   test('shows error message when add fails', async () => {
-    api.get = jest.fn().mockResolvedValue({ data: { accounts: [] } });
-    api.post = jest.fn().mockRejectedValue({
+    api.get = vi.fn().mockResolvedValue({ data: { accounts: [] } });
+    api.post = vi.fn().mockRejectedValue({
       response: { data: { message: 'Invalid platform.' } },
     });
 
@@ -136,7 +136,7 @@ describe('SocialAccounts page', () => {
   });
 
   test('shows "Verified on MM/DD/YYYY at HH:MM" and a Re-verify button once verifiedAt is set', async () => {
-    api.get = jest.fn().mockResolvedValue({
+    api.get = vi.fn().mockResolvedValue({
       data: {
         accounts: [
           {
@@ -158,7 +158,7 @@ describe('SocialAccounts page', () => {
   });
 
   test('clicking Re-verify opens the verification panel', async () => {
-    api.get = jest.fn().mockResolvedValue({
+    api.get = vi.fn().mockResolvedValue({
       data: {
         accounts: [
           {
@@ -171,7 +171,7 @@ describe('SocialAccounts page', () => {
         ],
       },
     });
-    api.post = jest.fn().mockResolvedValue({
+    api.post = vi.fn().mockResolvedValue({
       data: { code: 'ABC123', expiresAt: new Date(Date.now() + 60000).toISOString() },
     });
 
@@ -186,12 +186,12 @@ describe('SocialAccounts page', () => {
   });
 
   test('Remove button calls patch remove API and refreshes', async () => {
-    api.get = jest.fn().mockResolvedValue({
+    api.get = vi.fn().mockResolvedValue({
       data: {
         accounts: [{ id: 'acc-1', platform: 'github', handle: 'chuck', isPublic: true }],
       },
     });
-    api.patch = jest.fn().mockResolvedValue({ data: { success: true } });
+    api.patch = vi.fn().mockResolvedValue({ data: { success: true } });
 
     renderSocialAccounts();
     await waitFor(() => screen.getByText('GitHub'));

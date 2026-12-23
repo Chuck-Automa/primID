@@ -3,18 +3,18 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Profile from '../Profile';
 
-jest.mock('../../services/api');
+vi.mock('../../services/api');
 import api from '../../services/api';
 
-const mockLogout = jest.fn();
-jest.mock('../../context/AuthContext', () => ({
+const mockLogout = vi.fn();
+vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({ logout: mockLogout }),
 }));
 
 // useNavigate must be mocked since we're not in a real router context
-const mockNavigate = jest.fn();
-jest.mock('react-router-dom', () => ({
-  ...jest.requireActual('react-router-dom'),
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', async () => ({
+  ...await vi.importActual('react-router-dom'),
   useNavigate: () => mockNavigate,
   useLocation: () => ({ state: null }),
 }));
@@ -49,7 +49,7 @@ function renderProfile() {
 // Profile calls api.get twice: /api/user/me and /api/social-accounts.
 // This helper mocks both so socialAccounts state is never set to undefined.
 function mockProfileGet(userOverrides = {}) {
-  api.get = jest.fn().mockImplementation((url) => {
+  api.get = vi.fn().mockImplementation((url) => {
     if (url === '/api/social-accounts') {
       return Promise.resolve({ data: { accounts: [] } });
     }
@@ -59,11 +59,11 @@ function mockProfileGet(userOverrides = {}) {
 
 describe('Profile page', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   test('shows loading state initially', () => {
-    api.get = jest.fn().mockReturnValue(new Promise(() => {})); // never resolves
+    api.get = vi.fn().mockReturnValue(new Promise(() => {})); // never resolves
     renderProfile();
     expect(screen.getByText(/loading/i)).toBeInTheDocument();
   });
@@ -104,7 +104,7 @@ describe('Profile page', () => {
   });
 
   test('shows error state when API call fails', async () => {
-    api.get = jest.fn().mockRejectedValue(new Error('Network error'));
+    api.get = vi.fn().mockRejectedValue(new Error('Network error'));
     renderProfile();
     await waitFor(() => expect(screen.getByText(/Failed to load profile/i)).toBeInTheDocument());
   });
@@ -155,7 +155,7 @@ describe('Profile page', () => {
   });
 
   test('clicking a social handle listing navigates to its details page when shareable', async () => {
-    api.get = jest.fn().mockImplementation((url) => {
+    api.get = vi.fn().mockImplementation((url) => {
       if (url === '/api/social-accounts') {
         return Promise.resolve({ data: { accounts: [{ id: 'sa-1', platform: 'github', handle: 'chuck-dev' }] } });
       }
@@ -169,7 +169,7 @@ describe('Profile page', () => {
   });
 
   test('social handle listing is not clickable for a Tier 3 user (cannot share)', async () => {
-    api.get = jest.fn().mockImplementation((url) => {
+    api.get = vi.fn().mockImplementation((url) => {
       if (url === '/api/social-accounts') {
         return Promise.resolve({ data: { accounts: [{ id: 'sa-1', platform: 'github', handle: 'chuck-dev' }] } });
       }

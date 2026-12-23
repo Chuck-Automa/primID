@@ -23,8 +23,8 @@ function makeAttestation(overrides = {}) {
 }
 
 describe('AttestationCard', () => {
-  const onConsent = jest.fn();
-  const onRevoke = jest.fn();
+  const onConsent = vi.fn();
+  const onRevoke = vi.fn();
 
   describe('status badge', () => {
     test('shows "Pending Consent" when not consented and not revoked', () => {

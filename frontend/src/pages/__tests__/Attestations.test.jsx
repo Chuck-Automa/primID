@@ -6,7 +6,7 @@ import Attestations from '../Attestations';
 const renderAttestations = () =>
   render(<MemoryRouter><Attestations /></MemoryRouter>);
 
-jest.mock('../../services/api');
+vi.mock('../../services/api');
 import api from '../../services/api';
 
 const CURRENT_USER_ID = 'current-user-uuid-001';
@@ -31,7 +31,7 @@ function makeAttestation(overrides = {}) {
 // Attestations calls api.get twice on mount: /api/user/me and /api/attestations.
 // This helper returns correct data for each so the tier gate passes and userId is set.
 function mockAttestGet(attestations = []) {
-  api.get = jest.fn().mockImplementation((url) => {
+  api.get = vi.fn().mockImplementation((url) => {
     if (url === '/api/user/me') {
       return Promise.resolve({ data: { user: { id: CURRENT_USER_ID, currentTier: 2 } } });
     }
@@ -41,7 +41,7 @@ function mockAttestGet(attestations = []) {
 
 describe('Attestations page', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   test('renders heading and tab buttons', async () => {
@@ -98,7 +98,7 @@ describe('Attestations page', () => {
 
   test('create form submits platform+handle and refreshes list on success', async () => {
     mockAttestGet();
-    api.post = jest.fn().mockResolvedValue({ data: { success: true } });
+    api.post = vi.fn().mockResolvedValue({ data: { success: true } });
 
     renderAttestations();
     await waitFor(() => screen.getByRole('heading', { name: /^Attestations$/i }));
@@ -123,7 +123,7 @@ describe('Attestations page', () => {
 
   test('shows error message when create fails', async () => {
     mockAttestGet();
-    api.post = jest.fn().mockRejectedValue({
+    api.post = vi.fn().mockRejectedValue({
       response: { data: { message: 'Cannot issue attestation to yourself.' } },
     });
 

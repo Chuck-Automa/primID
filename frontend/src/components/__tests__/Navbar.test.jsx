@@ -3,14 +3,14 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Navbar from '../Navbar';
 
-jest.mock('../../context/AuthContext', () => ({
+vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({ user: { displayName: 'Chuck' } }),
 }));
 
-const mockNavigate = jest.fn();
-const mockUseLocation = jest.fn();
-jest.mock('react-router-dom', () => ({
-  ...jest.requireActual('react-router-dom'),
+const mockNavigate = vi.fn();
+const mockUseLocation = vi.fn();
+vi.mock('react-router-dom', async () => ({
+  ...await vi.importActual('react-router-dom'),
   useNavigate: () => mockNavigate,
   useLocation: () => mockUseLocation(),
 }));
@@ -25,7 +25,7 @@ function renderNavbar() {
 
 describe('Navbar', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockUseLocation.mockReturnValue({ pathname: '/profile', state: null });
   });
 

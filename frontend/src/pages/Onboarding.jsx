@@ -45,7 +45,7 @@ const oauthBtnStyle = (bg, color) => ({
   marginBottom: '10px',
 });
 
-const GOOGLE_CLIENT_ID = process.env.REACT_APP_GOOGLE_CLIENT_ID;
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
 export default function Onboarding() {
   const navigate = useNavigate();
@@ -115,7 +115,7 @@ export default function Onboarding() {
         style={oauthBtnStyle(GOOGLE_CLIENT_ID ? '#fff' : '#e8e8e8', GOOGLE_CLIENT_ID ? '#1a1a2e' : '#aaa')}
         onClick={() => googleClientRef.current?.requestAccessToken()}
         disabled={oauthLoading || !GOOGLE_CLIENT_ID}
-        title={GOOGLE_CLIENT_ID ? undefined : 'Add REACT_APP_GOOGLE_CLIENT_ID to enable'}
+        title={GOOGLE_CLIENT_ID ? undefined : 'Add VITE_GOOGLE_CLIENT_ID to enable'}
       >
         Continue with Google
       </button>

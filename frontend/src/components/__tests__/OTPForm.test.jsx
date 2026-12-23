@@ -2,20 +2,20 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import OTPForm from '../OTPForm';
 
-jest.mock('../../services/api');
+vi.mock('../../services/api');
 import api from '../../services/api';
 
-const mockLogin = jest.fn();
-jest.mock('../../context/AuthContext', () => ({
+const mockLogin = vi.fn();
+vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({ login: mockLogin }),
 }));
 
 describe('OTPForm', () => {
-  const onSuccess = jest.fn();
+  const onSuccess = vi.fn();
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    jest.useRealTimers();
+    vi.clearAllMocks();
+    vi.useRealTimers();
   });
 
   describe('phone entry step', () => {
@@ -32,10 +32,10 @@ describe('OTPForm', () => {
     });
 
     test('successful initiate moves to pending step showing the challenge code', async () => {
-      api.post = jest.fn().mockResolvedValueOnce({
+      api.post = vi.fn().mockResolvedValueOnce({
         data: { success: true, challengeId: 'chal-1', listenerNumber: 'STAGING', code: 'aB3xYz9Q' },
       });
-      api.get = jest.fn().mockResolvedValue({ data: { verified: false } });
+      api.get = vi.fn().mockResolvedValue({ data: { verified: false } });
 
       render(<OTPForm onSuccess={onSuccess} />);
       fireEvent.change(screen.getByPlaceholderText(/phone number/i), {
@@ -48,10 +48,10 @@ describe('OTPForm', () => {
     });
 
     test('builds correct E.164 number from country + local phone', async () => {
-      api.post = jest.fn().mockResolvedValueOnce({
+      api.post = vi.fn().mockResolvedValueOnce({
         data: { success: true, challengeId: 'chal-1', listenerNumber: 'STAGING', code: 'aB3xYz9Q' },
       });
-      api.get = jest.fn().mockResolvedValue({ data: { verified: false } });
+      api.get = vi.fn().mockResolvedValue({ data: { verified: false } });
 
       render(<OTPForm onSuccess={onSuccess} />);
       fireEvent.change(screen.getByRole('combobox'), { target: { value: 'GB' } });
@@ -68,7 +68,7 @@ describe('OTPForm', () => {
     });
 
     test('shows error message when initiate fails', async () => {
-      api.post = jest.fn().mockRejectedValueOnce({
+      api.post = vi.fn().mockRejectedValueOnce({
         response: { data: { message: 'Please enter a valid phone number.' } },
       });
 
@@ -84,7 +84,7 @@ describe('OTPForm', () => {
     });
 
     test('DEMO_RESTRICTED shows the server error message and stays on phone step', async () => {
-      api.post = jest.fn().mockRejectedValueOnce({
+      api.post = vi.fn().mockRejectedValueOnce({
         response: { data: { code: 'DEMO_RESTRICTED', message: 'This number is not approved for demo access.' } },
       });
 
@@ -104,10 +104,10 @@ describe('OTPForm', () => {
 
   describe('pending step (polling)', () => {
     async function advanceToPending() {
-      api.post = jest.fn().mockResolvedValueOnce({
+      api.post = vi.fn().mockResolvedValueOnce({
         data: { success: true, challengeId: 'chal-99', listenerNumber: 'STAGING', code: 'Xy7mPq2R' },
       });
-      api.get = jest.fn().mockResolvedValue({ data: { verified: false } });
+      api.get = vi.fn().mockResolvedValue({ data: { verified: false } });
 
       render(<OTPForm onSuccess={onSuccess} />);
       fireEvent.change(screen.getByPlaceholderText(/phone number/i), {
@@ -132,13 +132,13 @@ describe('OTPForm', () => {
     });
 
     test('polls status endpoint and calls onSuccess when verified: true', async () => {
-      jest.useFakeTimers();
+      vi.useFakeTimers({ shouldAdvanceTime: true }); // lets waitFor's own polling run under Vitest fake timers
 
-      api.post = jest.fn().mockResolvedValueOnce({
+      api.post = vi.fn().mockResolvedValueOnce({
         data: { success: true, challengeId: 'chal-99', listenerNumber: 'STAGING', code: 'Xy7mPq2R' },
       });
       const user = { id: 'uid-1', currentTier: 3 };
-      api.get = jest.fn()
+      api.get = vi.fn()
         .mockResolvedValueOnce({ data: { verified: false } })
         .mockResolvedValueOnce({ data: { verified: true, accessToken: 'jwt-abc', user } });
 
@@ -152,24 +152,24 @@ describe('OTPForm', () => {
       await waitFor(() => expect(screen.getByText('Xy7mPq2R')).toBeInTheDocument());
 
       // Advance two poll intervals
-      await act(async () => { jest.advanceTimersByTime(2000); });
-      await act(async () => { jest.advanceTimersByTime(2000); });
+      await act(async () => { vi.advanceTimersByTime(2000); });
+      await act(async () => { vi.advanceTimersByTime(2000); });
 
       await waitFor(() => {
         expect(api.get).toHaveBeenCalledWith('api/verify/phone/status/chal-99'.replace('api', '/api'));
         expect(onSuccess).toHaveBeenCalledWith(user);
       });
 
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
 
     test('resets to phone step and shows error on 404 from status', async () => {
-      jest.useFakeTimers();
+      vi.useFakeTimers({ shouldAdvanceTime: true }); // lets waitFor's own polling run under Vitest fake timers
 
-      api.post = jest.fn().mockResolvedValueOnce({
+      api.post = vi.fn().mockResolvedValueOnce({
         data: { success: true, challengeId: 'chal-99', listenerNumber: 'STAGING', code: 'Xy7mPq2R' },
       });
-      api.get = jest.fn().mockRejectedValue({ response: { status: 404 } });
+      api.get = vi.fn().mockRejectedValue({ response: { status: 404 } });
 
       render(<OTPForm onSuccess={onSuccess} />);
       fireEvent.change(screen.getByPlaceholderText(/phone number/i), {
@@ -179,14 +179,14 @@ describe('OTPForm', () => {
 
       await waitFor(() => expect(screen.getByText('Xy7mPq2R')).toBeInTheDocument());
 
-      await act(async () => { jest.advanceTimersByTime(2000); });
+      await act(async () => { vi.advanceTimersByTime(2000); });
 
       await waitFor(() => {
         expect(screen.getByText(/verification expired/i)).toBeInTheDocument();
         expect(screen.getByPlaceholderText(/phone number/i)).toBeInTheDocument();
       });
 
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
   });
 });

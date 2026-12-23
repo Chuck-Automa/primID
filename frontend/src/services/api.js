@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { getToken, setToken, clearToken } from './tokenStore';
 
-const BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001';
+const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 const api = axios.create({
   baseURL: BASE_URL,

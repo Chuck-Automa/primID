@@ -3,15 +3,15 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import DeleteAccount from '../DeleteAccount';
 
-const mockDeleteAccount = jest.fn();
-const mockNavigate      = jest.fn();
+const mockDeleteAccount = vi.fn();
+const mockNavigate      = vi.fn();
 
-jest.mock('../../context/AuthContext', () => ({
+vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({ deleteAccount: mockDeleteAccount }),
 }));
 
-jest.mock('react-router-dom', () => ({
-  ...jest.requireActual('react-router-dom'),
+vi.mock('react-router-dom', async () => ({
+  ...await vi.importActual('react-router-dom'),
   useNavigate: () => mockNavigate,
 }));
 
@@ -25,7 +25,7 @@ function renderPage() {
 
 describe('DeleteAccount page', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   test('renders confirmation input and disabled submit button by default', () => {
