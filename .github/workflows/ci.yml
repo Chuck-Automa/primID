@@ -84,14 +84,11 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      # react-scripts@5.0.1 has peer dep conflicts with modern transitive deps
-      # (picomatch@4, yaml@2, typescript@4.9.5). --legacy-peer-deps matches
-      # how the lockfile was generated and avoids EUSAGE sync errors.
       - name: Install dependencies
-        run: npm ci --ignore-scripts --legacy-peer-deps
+        run: npm ci --ignore-scripts
 
       - name: Run tests
-        run: npm test -- --watchAll=false --ci
+        run: npm test
         env:
           CI: true
 
@@ -102,20 +99,8 @@ jobs:
         env:
           SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_SECURITY_API_KEY }}
 
-      # @cyclonedx/cyclonedx-npm is not in frontend devDependencies (its transitive
-      # deps — libxmljs2 native bindings, ajv-formats@3, picomatch@4 — conflict with
-      # existing frontend deps). Install to /tmp/sbom-tool so it never lands in the
-      # project node_modules — npm-ls would otherwise report those packages as
-      # "extraneous" (present in node_modules but not in package.json) and exit non-zero,
-      # which causes cyclonedx-npm to fail with exit code 254.
-      # --ignore-npm-errors tells cyclonedx-npm to tolerate the npm-ls peer dep
-      # conflicts (yaml, picomatch, typescript) produced by react-scripts@5.0.1 when
-      # installed with --legacy-peer-deps. This flag exists precisely for this case.
-      - name: Install SBOM generator
-        run: npm install --prefix /tmp/sbom-tool --ignore-scripts --legacy-peer-deps @cyclonedx/cyclonedx-npm@4.2.1
-
       - name: Generate SBOM
-        run: /tmp/sbom-tool/node_modules/.bin/cyclonedx-npm --ignore-npm-errors --output-file sbom.json --output-format JSON
+        run: npx --yes @cyclonedx/cyclonedx-npm@4.2.1 --output-file sbom.json --output-format JSON
 
       - name: Archive SBOM
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

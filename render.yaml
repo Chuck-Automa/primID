@@ -82,7 +82,7 @@ services:
   - type: static
     name: primid-frontend
     rootDir: frontend
-    buildCommand: npm ci --ignore-scripts --legacy-peer-deps && npm run build
+    buildCommand: npm ci --ignore-scripts && npm run build
     staticPublishPath: build
     routes:
       - type: rewrite
@@ -91,9 +91,9 @@ services:
     envVars:
       - key: NODE_VERSION              # must match /.nvmrc; dashboard value is authoritative
         value: 24.22.1
-      - key: REACT_APP_API_URL
+      - key: VITE_API_URL
         sync: false                   # Set to backend service URL (e.g. https://primid-backend.onrender.com)
-      - key: REACT_APP_GOOGLE_CLIENT_ID
+      - key: VITE_GOOGLE_CLIENT_ID
         sync: false
 
   # ── Social Listener (Web Service) ───────────────────────────────────────────

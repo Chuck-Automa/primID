@@ -104,8 +104,8 @@ Generate each key with `openssl rand -hex 32`. `HMAC_SECRET` must differ from
 ```bash
 cd frontend
 cp .env.example .env
-npm ci --ignore-scripts --legacy-peer-deps   # required by react-scripts 5
-npm start                                    # http://localhost:3000
+npm ci --ignore-scripts
+npm start                 # Vite dev server, http://localhost:3000
 ```
 
 ### Social listener (optional)
@@ -123,7 +123,7 @@ All listener adapters are off by default. See `render.yaml` for the flags.
 
 ```bash
 cd backend && npm test
-cd frontend && npm test -- --watchAll=false
+cd frontend && npm test
 cd primid-social-listener && node --test "test/**/*.test.js"
 ```
 
