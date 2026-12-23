@@ -100,7 +100,7 @@ jobs:
           SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_SECURITY_API_KEY }}
 
       - name: Generate SBOM
-        run: npx --yes @cyclonedx/cyclonedx-npm@4.2.1 --output-file sbom.json --output-format JSON
+        run: npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --output-file sbom.json --output-format JSON
 
       - name: Archive SBOM
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

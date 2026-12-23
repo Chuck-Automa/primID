@@ -55,10 +55,11 @@ buffer-equal-constant-time, safe-buffer, ms, semver, lodash.*).
 
 | Field | Value |
 |---|---|
-| **Version** | 4.2.1 |
-| **npm integrity** | `sha512-SOA/96sf0wsgUYCRtFkLFm6WoFhG+q1BxdC84hPSn9J3xWlH1e7OnTPJT+WNUzTqzX1nSm5JhjRX4krozu2X+g==` |
-| **Pinned date** | 2026-04-12 |
-| **Note** | SBOM generator — devDependency, not vendored to vendor/; pinned in package.json as exact version |
+| **Version** | 7.0.1 |
+| **npm integrity** | `sha512-ad9Txz9j8cDrdzlqnqiNEu3axHDy/pv3RjnuaYk4sXvtZdl0GMts3TnKOE9ktg+oDHQiYjrIeZgjxkaRDq1nuA==` |
+| **Pinned date** | 2026-12-23 |
+| **Reason for last update** | 4.2.1 hard-depended on libxmljs2 (critical type-confusion advisory, no patched release), which also pulled in node-gyp, tar (critical) and cross-spawn. In 7.x libxmljs2 is an optional peer used only for XML output; primID generates JSON SBOMs only, so it is not installed. Output is now CycloneDX spec 1.7. |
+| **Note** | SBOM generator — devDependency, not vendored to vendor/; pinned in package.json as exact version. The frontend CI job runs the same version via `npx --yes @cyclonedx/cyclonedx-npm@7.0.1`; keep the two in step. |
 
 ## Node.js runtime
 
