@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   backend:
-    name: Backend — lint, test, SBOM
+    name: Backend — test, SBOM
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -33,6 +35,9 @@ jobs:
       # explicitly in backend/vendor/PINS.md before adding an exception here.
       - name: Install dependencies
         run: npm ci --ignore-scripts
+
+      - name: Verify registry signatures
+        run: npm audit signatures
 
       # Prisma client generation is explicit — never via postinstall hook.
       - name: Generate Prisma client
@@ -56,8 +61,9 @@ jobs:
           SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_SECURITY_API_KEY }}
 
       # SBOM is the incident response record — archived per build.
+      # Runs the pinned @cyclonedx/cyclonedx-npm devDependency (4.2.1, see backend/vendor/PINS.md).
       - name: Generate SBOM
-        run: npx @cyclonedx/cyclonedx-npm --output-file sbom.json --output-format JSON
+        run: ./node_modules/.bin/cyclonedx-npm --output-file sbom.json --output-format JSON
 
       - name: Archive SBOM
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -76,6 +82,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -86,6 +94,12 @@ jobs:
 
       - name: Install dependencies
         run: npm ci --ignore-scripts
+
+      - name: Verify registry signatures
+        run: npm audit signatures
+
+      - name: Lint
+        run: npx --no-install eslint --max-warnings=0 src/
 
       - name: Run tests
         run: npm test
@@ -119,6 +133,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -136,6 +152,10 @@ jobs:
         working-directory: backend
         run: npm ci --ignore-scripts
 
+      - name: Verify backend registry signatures
+        working-directory: backend
+        run: npm audit signatures
+
       - name: Generate Prisma client
         working-directory: backend
         run: npx prisma generate
@@ -143,8 +163,11 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
+      - name: Verify registry signatures
+        run: npm audit signatures
+
       - name: Run tests
-        run: npm test
+        run: node --test "test/**/*.test.js"
 
       # Socket.dev supply chain analysis via the official CLI.
       - name: Socket.dev supply chain scan
