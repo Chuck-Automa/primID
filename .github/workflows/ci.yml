@@ -61,7 +61,7 @@ jobs:
           SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_SECURITY_API_KEY }}
 
       # SBOM is the incident response record — archived per build.
-      # Runs the pinned @cyclonedx/cyclonedx-npm devDependency (4.2.1, see backend/vendor/PINS.md).
+      # Runs the pinned @cyclonedx/cyclonedx-npm devDependency (7.0.1, see backend/vendor/PINS.md).
       - name: Generate SBOM
         run: ./node_modules/.bin/cyclonedx-npm --output-file sbom.json --output-format JSON
 
