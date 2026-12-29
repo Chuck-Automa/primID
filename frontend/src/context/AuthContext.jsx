@@ -44,7 +44,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   // On mount: attempt to restore session via the HttpOnly refresh cookie.
-  // Tier 3 users have no cookie — they'll be directed to login after the 24h access token expires.
+  // Every tier has one. A Tier 3 session ends 24 hours after sign-in; Tier 2 and above last up to 90 days.
   useEffect(() => {
     axios
       .post(`${BASE_URL}/api/auth/refresh`, {}, { withCredentials: true })
