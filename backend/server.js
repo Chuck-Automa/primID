@@ -1,9 +1,10 @@
 require('dotenv').config();
 
-// JWT_SECRET must exist and be >= 32 bytes. Fail closed at boot in every
-// environment — a weak signing key is a platform-wide compromise.
+// JWT_SECRET and HMAC_SECRET must exist and be >= 32 bytes. Fail closed at boot in
+// every environment — a weak key here is a platform-wide compromise.
 try {
   require('./src/shared/config/jwtSecret').getJwtSecretKey();
+  require('./src/shared/config/hmacSecret').getHmacSecret();
 } catch (err) {
   console.error(`[server] ${err.message}. Refusing to start.`);
   process.exit(1);

@@ -25,6 +25,14 @@ for (const key of coreRequired) {
   }
 }
 
+// Same rule as the backend, which must use the same value.
+try {
+  require('../backend/src/shared/config/hmacSecret').getHmacSecret();
+} catch (err) {
+  console.error(`[listener] ${err.message}. Refusing to start.`);
+  process.exit(1);
+}
+
 // Adapter-scoped required env vars — only validated when that adapter is active.
 if (process.env.REDDIT_SOCIAL_LISTENER === 'true') {
   for (const key of ['REDDIT_CLIENT_ID', 'REDDIT_CLIENT_SECRET', 'REDDIT_REFRESH_TOKEN']) {

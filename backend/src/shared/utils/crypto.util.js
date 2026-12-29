@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { parsePhoneNumberFromString } = require('../../../vendor/libphonenumber-js');
+const { getHmacSecret } = require('../config/hmacSecret');
 
 // ── Key bootstrap ─────────────────────────────────────────────────────────────
 //
@@ -40,12 +41,6 @@ function getAleKey() {
   }
   _aleKey = key;
   return _aleKey;
-}
-
-function getHmacSecret() {
-  const s = process.env.HMAC_SECRET;
-  if (!s) throw new Error('HMAC_SECRET not set. Generate with: openssl rand -hex 32');
-  return s;
 }
 
 // ── Phone normalization ───────────────────────────────────────────────────────
