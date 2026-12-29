@@ -28,7 +28,8 @@ function makeRefreshTokenRow(rawToken, overrides = {}) {
     userId: 'uid-auth-test',
     tokenHash: crypto.createHash('sha256').update(rawToken).digest('hex'),
     issuedAt: new Date(),
-    expiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
+    expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+    chainExpiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
     rotatedAt: null,
     revokedAt: null,
     replacedBy: null,
@@ -154,12 +155,12 @@ describe('POST /api/auth/login', () => {
 });
 
 describe('POST /api/auth/logout', () => {
-  test('204 — Tier 3 logout (no cookie) succeeds silently', async () => {
+  test('204 — logout without a cookie succeeds silently', async () => {
     const res = await request(app).post('/api/auth/logout');
     expect(res.status).toBe(204);
   });
 
-  test('204 — Tier 2+ logout revokes refresh token and clears cookie', async () => {
+  test('204 — logout revokes refresh token and clears cookie', async () => {
     const rawToken = 'a'.repeat(80);
     prisma.refreshToken.findUnique.mockResolvedValueOnce(
       makeRefreshTokenRow(rawToken)
@@ -271,5 +272,64 @@ describe('POST /api/auth/refresh', () => {
       .set('Cookie', `primid_rt=${rawToken}`);
 
     expect(res.status).toBe(401);
+  });
+
+  describe('absolute cap', () => {
+    const DAY = 24 * 3600e3;
+    const refreshWith = (rawToken) => request(app).post('/api/auth/refresh').set('Cookie', `primid_rt=${rawToken}`);
+
+    test('two rotations copy chainExpiresAt unchanged', async () => {
+      const cap = new Date(Date.now() + 60 * DAY);
+      let row = makeRefreshTokenRow('h'.repeat(80), { chainExpiresAt: cap });
+      let raw = 'h'.repeat(80);
+      for (let i = 0; i < 2; i += 1) {
+        prisma.refreshToken.findUnique.mockResolvedValueOnce(row);
+        prisma.refreshToken.create.mockResolvedValueOnce({ id: `rt-${i}` });
+        const res = await refreshWith(raw);
+        expect(res.status).toBe(200);
+        const { data } = prisma.refreshToken.create.mock.calls[i][0];
+        expect(data.chainExpiresAt).toEqual(cap);
+        expect(data.expiresAt.getTime() - Date.now()).toBeGreaterThan(30 * DAY - 5000);
+        expect(data.expiresAt.getTime() - Date.now()).toBeLessThanOrEqual(30 * DAY);
+        raw = res.headers['set-cookie'][0].match(/primid_rt=([^;]+)/)[1];
+        row = makeRefreshTokenRow(raw, data);
+      }
+    });
+
+    test('401 SESSION_CAP_REACHED even when the idle window is open', async () => {
+      const raw = 'i'.repeat(80);
+      prisma.refreshToken.findUnique.mockResolvedValueOnce(
+        makeRefreshTokenRow(raw, { chainExpiresAt: new Date(Date.now() - 1000) })
+      );
+      const res = await refreshWith(raw);
+      expect(res.status).toBe(401);
+      expect(res.body.code).toBe('SESSION_CAP_REACHED');
+      expect(res.headers['set-cookie'][0]).toMatch(/^primid_rt=;/);
+      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
+    });
+
+    test('near the cap, the idle window and cookie are clamped to it', async () => {
+      const raw = 'j'.repeat(80);
+      const cap = new Date(Date.now() + 3600e3);
+      prisma.refreshToken.findUnique.mockResolvedValueOnce(makeRefreshTokenRow(raw, { chainExpiresAt: cap }));
+      prisma.refreshToken.create.mockResolvedValueOnce({ id: 'rt-new' });
+      const res = await refreshWith(raw);
+      expect(res.status).toBe(200);
+      expect(prisma.refreshToken.create.mock.calls[0][0].data.expiresAt).toEqual(cap);
+      const maxAge = Number(res.headers['set-cookie'][0].match(/Max-Age=(\d+)/)[1]);
+      expect(maxAge).toBeGreaterThan(3590);
+      expect(maxAge).toBeLessThanOrEqual(3600);
+    });
+
+    test('a Tier 3 chain cannot be refreshed past 24 hours', async () => {
+      const raw = 'k'.repeat(80);
+      const cap = new Date(Date.now() + 2 * 3600e3);
+      prisma.refreshToken.findUnique.mockResolvedValueOnce(
+        makeRefreshTokenRow(raw, { chainExpiresAt: cap, user: { id: 'uid-auth-test', currentTier: 3 } })
+      );
+      prisma.refreshToken.create.mockResolvedValueOnce({ id: 'rt-new' });
+      expect((await refreshWith(raw)).status).toBe(200);
+      expect(prisma.refreshToken.create.mock.calls[0][0].data.expiresAt).toEqual(cap);
+    });
   });
 });

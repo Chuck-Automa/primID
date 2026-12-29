@@ -31,12 +31,9 @@ describe('generateAccessToken', () => {
     expect(payload.current_tier).toBe(2);
   });
 
-  test('tier 3 token expires in ~24 hours', async () => {
-    const token = await generateAccessToken(USER_ID, 3);
-    const { exp, iat } = await verifyAccessToken(token);
-    const ttl = exp - iat;
-    expect(ttl).toBeGreaterThanOrEqual(86340);
-    expect(ttl).toBeLessThanOrEqual(86460);
+  test.each([0, 1, 2, 3])('tier %i token lasts exactly 15 minutes', async (tier) => {
+    const { exp, iat } = await verifyAccessToken(await generateAccessToken(USER_ID, tier));
+    expect(exp - iat).toBe(900);
   });
 
   test('tier 2 token expires in ~15 minutes', async () => {

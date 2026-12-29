@@ -190,7 +190,7 @@ describe('GET /api/verify/phone/status/:challengeId', () => {
     expect(res.body.verified).toBe(false);
   });
 
-  test('200 {verified:true} — confirmed challenge issues 24h access token, no refresh cookie', async () => {
+  test('200 {verified:true} — confirmed challenge roots a Tier 3 session capped at 24 hours', async () => {
     const verifiedUser = makeUser({ phoneVerified: true, phoneVerifiedAt: new Date() });
 
     prisma.challenge.findFirst.mockResolvedValueOnce({
@@ -207,7 +207,11 @@ describe('GET /api/verify/phone/status/:challengeId', () => {
     expect(res.body.verified).toBe(true);
     expect(res.body.accessToken).toBeDefined();
     expect(res.body.user.currentTier).toBe(3);
-    expect(res.headers['set-cookie']).toBeUndefined();
+    expect(res.headers['set-cookie'][0]).toMatch(/^primid_rt=/);
+    const { data } = prisma.refreshToken.create.mock.calls[0][0];
+    expect(data.chainExpiresAt.getTime() - Date.now()).toBeGreaterThan(24 * 3600e3 - 5000);
+    expect(data.chainExpiresAt.getTime() - Date.now()).toBeLessThanOrEqual(24 * 3600e3);
+    expect(data.expiresAt).toEqual(data.chainExpiresAt);
   });
 
   test('404 — challenge not found or expired', async () => {

@@ -1,5 +1,6 @@
 const prisma = require('../../shared/db/prisma');
-const { verifyOAuthToken, setRefreshCookie, REFRESH_TOKEN_TTL_MS } = require('../verify/verify.controller');
+const { verifyOAuthToken } = require('../verify/verify.controller');
+const { idleExpiry, setRefreshCookie, clearRefreshCookie } = require('../../shared/services/session.service');
 const { generateAccessToken, generateRefreshToken, hashToken } = require('../../shared/utils/jwt.util');
 
 function getRefreshTokenFromCookies(req) {
@@ -54,8 +55,7 @@ const login = async (req, res, next) => {
 };
 
 // ── Logout ────────────────────────────────────────────────────────────────────
-// Tier 2+: revokes the refresh token cookie and clears it.
-// Tier 3:  client-side discard only — no refresh token row exists.
+// Every tier: revokes the presented refresh token and clears the cookie.
 const logout = async (req, res, next) => {
   try {
     const rawToken = getRefreshTokenFromCookies(req);
@@ -69,7 +69,7 @@ const logout = async (req, res, next) => {
           data:  { revokedAt: new Date() },
         });
       }
-      res.clearCookie('primid_rt', { path: '/api/auth', sameSite: 'None', secure: process.env.NODE_ENV !== 'test' });
+      clearRefreshCookie(res);
     }
 
     return res.status(204).send();
@@ -79,7 +79,8 @@ const logout = async (req, res, next) => {
 };
 
 // ── Refresh ───────────────────────────────────────────────────────────────────
-// Single-use refresh token rotation (Tier 2+ only).
+// Single-use refresh token rotation, every tier. Rotation restarts the idle window but
+// copies chainExpiresAt unchanged, so no chain outlives its absolute cap.
 // Presenting an already-rotated token is a replay attack — revoke the entire
 // chain and return 401.
 const refresh = async (req, res, next) => {
@@ -105,27 +106,34 @@ const refresh = async (req, res, next) => {
         where: { userId: row.userId, revokedAt: null },
         data:  { revokedAt: new Date() },
       });
-      res.clearCookie('primid_rt', { path: '/api/auth', sameSite: 'None', secure: process.env.NODE_ENV !== 'test' });
+      clearRefreshCookie(res);
       return res.status(401).json({ success: false, code: 'REPLAY_DETECTED', message: 'Session invalidated. Please login again.' });
     }
 
     if (row.revokedAt !== null) {
-      res.clearCookie('primid_rt', { path: '/api/auth', sameSite: 'None', secure: process.env.NODE_ENV !== 'test' });
+      clearRefreshCookie(res);
       return res.status(401).json({ success: false, message: 'Refresh token revoked. Please login again.' });
     }
 
-    if (row.expiresAt < new Date()) {
-      res.clearCookie('primid_rt', { path: '/api/auth', sameSite: 'None', secure: process.env.NODE_ENV !== 'test' });
+    const now = new Date();
+
+    if (now >= row.chainExpiresAt) {
+      clearRefreshCookie(res);
+      return res.status(401).json({ success: false, code: 'SESSION_CAP_REACHED', message: 'Session expired. Please login again.' });
+    }
+
+    if (now >= row.expiresAt) {
+      clearRefreshCookie(res);
       return res.status(401).json({ success: false, message: 'Refresh token expired. Please login again.' });
     }
 
     // Rotate: consume old token, issue new pair.
     const newRawToken = generateRefreshToken();
     const newHash     = hashToken(newRawToken);
-    const expiresAt   = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
+    const expiresAt   = idleExpiry(row.user.currentTier, row.chainExpiresAt);
 
     const newRow = await prisma.refreshToken.create({
-      data: { userId: row.userId, tokenHash: newHash, expiresAt },
+      data: { userId: row.userId, tokenHash: newHash, expiresAt, chainExpiresAt: row.chainExpiresAt },
     });
 
     await prisma.refreshToken.update({
@@ -135,7 +143,7 @@ const refresh = async (req, res, next) => {
 
     const accessToken = await generateAccessToken(row.user.id, row.user.currentTier);
 
-    setRefreshCookie(res, newRawToken);
+    setRefreshCookie(res, newRawToken, expiresAt);
 
     return res.status(200).json({ success: true, accessToken });
   } catch (err) {

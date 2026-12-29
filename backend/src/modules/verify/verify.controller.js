@@ -2,25 +2,14 @@ const prisma = require('../../shared/db/prisma');
 const { createRemoteJWKSet, jwtVerify } = require('../../../vendor/jose');
 const { generateCode, isOnStagingWhitelist } = require('../../shared/utils/otp.util');
 const { computeAndSaveTier } = require('../../shared/utils/computeTier');
-const { generateAccessToken, generateRefreshToken, hashToken } = require('../../shared/utils/jwt.util');
+const { issueSession } = require('../../shared/services/session.service');
 const { normalizePhone, computeHmac, encrypt } = require('../../shared/utils/crypto.util');
 const features = require('../../shared/flags/features');
 
-const REFRESH_TOKEN_TTL_MS = 90 * 24 * 60 * 60 * 1000; // 90 days
 const CHALLENGE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
 // Evaluated at startup — cannot activate in prod even if env vars are present.
 const AUTO_RESOLVE_ENABLED = process.env.NODE_ENV !== 'production';
-
-function setRefreshCookie(res, rawToken) {
-  res.cookie('primid_rt', rawToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV !== 'test',
-    sameSite: 'None',
-    maxAge: REFRESH_TOKEN_TTL_MS,
-    path: '/api/auth',
-  });
-}
 
 // ── Phone challenge (inverted flow) ──────────────────────────────────────────
 
@@ -140,7 +129,7 @@ const initiatePhone = async (req, res, next) => {
 
 // GET /api/verify/phone/status/:challengeId
 // Polls whether the user has texted the code to the listener number.
-// On usedAt set: marks phone verified, computes tier, issues 24h JWT.
+// On usedAt set: marks phone verified, computes tier, roots a new session.
 // Polls identically regardless of which /initiate branch created the row.
 const getPhoneStatus = async (req, res, next) => {
   try {
@@ -158,7 +147,7 @@ const getPhoneStatus = async (req, res, next) => {
       return res.status(200).json({ success: true, verified: false });
     }
 
-    // Challenge confirmed — mark phone verified and issue 24h token.
+    // Challenge confirmed — mark phone verified and root a new session.
     let user = await prisma.user.findUnique({ where: { id: challenge.userId } });
 
     if (!user) {
@@ -174,7 +163,7 @@ const getPhoneStatus = async (req, res, next) => {
     });
 
     user = await computeAndSaveTier(user.id);
-    const accessToken = await generateAccessToken(user.id, user.currentTier);
+    const accessToken = await issueSession(res, user);
 
     return res.status(200).json({
       success:     true,
@@ -221,7 +210,7 @@ async function verifyAppleIdentityToken(token) {
 }
 
 // POST /api/verify/oauth  (also called from auth.controller for method=oauth)
-// Issues access token (15 min) + refresh token (90 days) for Tier 2+ users.
+// Roots a new session, revoking the user's previous one.
 const verifyOAuth = async (req, res, next) => {
   try {
     const { provider, token } = req.body;
@@ -320,16 +309,7 @@ const verifyOAuth = async (req, res, next) => {
 
     user = await computeAndSaveTier(user.id);
 
-    const accessToken  = await generateAccessToken(user.id, user.currentTier);
-    const rawRefresh   = generateRefreshToken();
-    const tokenHash    = hashToken(rawRefresh);
-    const expiresAt    = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
-
-    await prisma.refreshToken.create({
-      data: { userId: user.id, tokenHash, expiresAt },
-    });
-
-    setRefreshCookie(res, rawRefresh);
+    const accessToken = await issueSession(res, user);
 
     return res.status(200).json({
       success: true,
@@ -380,6 +360,4 @@ module.exports = {
   zkEmailStub,
   pohStub,
   ecointerStub,
-  setRefreshCookie,
-  REFRESH_TOKEN_TTL_MS,
 };
