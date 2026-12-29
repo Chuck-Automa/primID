@@ -16,6 +16,9 @@ services:
     envVars:
       - key: NODE_VERSION              # must match /.nvmrc; dashboard value is authoritative
         value: 24.22.1
+      # Deliberately not 'production': the phone whitelist stub only runs outside
+      # production, and this deployment relies on it. Production-only boot guards
+      # are therefore inactive here.
       - key: NODE_ENV
         value: development
       - key: DATABASE_URL
@@ -39,11 +42,10 @@ services:
       # Sprint 1: set to a placeholder (e.g. "STAGING"). Sprint 2: real Telnyx number.
       - key: LISTENER_NUMBER
         sync: false
-      # Android SMS Gateway (interim inbound provider) — prohibited in prod; this
-      # blueprint is prod-only (NODE_ENV=production above), so PHONE_LISTENER_PROVIDER
-      # is hardcoded to stub and FEATURE_PHONE_VERIFICATION_LIVE hardcoded false here.
-      # Staging's own Render service instance (configured separately, outside this
-      # blueprint) sets PHONE_LISTENER_PROVIDER=android and the flag manually.
+      # Phone verification runs on the whitelist stub here, with the live path off.
+      # The Android SMS Gateway (interim inbound provider) is allowed only outside
+      # production. To use it, set PHONE_LISTENER_PROVIDER=android and
+      # FEATURE_PHONE_VERIFICATION_LIVE=true.
       - key: PHONE_LISTENER_PROVIDER
         value: stub
       - key: FEATURE_PHONE_VERIFICATION_LIVE
@@ -116,8 +118,7 @@ services:
     envVars:
       # Not 'production' — the boot guard in index.js exits 1 on
       # NODE_ENV=production + PHONE_LISTENER_PROVIDER=android (Android SMS
-      # Gateway is explicitly prohibited in prod). This deployment runs the
-      # Android interim, so it needs a non-production value here, matching
+      # Gateway is explicitly prohibited in prod). The value matches
       # primid-backend's NODE_ENV above and otp.util.js's isOnStagingWhitelist()
       # gate (backend/src/shared/utils/otp.util.js).
       - key: NODE_VERSION              # must match /.nvmrc; dashboard value is authoritative
@@ -155,10 +156,9 @@ services:
         sync: false
       - key: TELEGRAM_WEBHOOK_SECRET
         sync: false
-      # Android SMS Gateway — prohibited in prod by a boot-time guard in index.js
-      # regardless of this value; hardcoded stub here since this blueprint is
-      # prod-only. Staging's own service instance sets PHONE_LISTENER_PROVIDER=android
-      # and ANDROID_FORWARDER_HMAC_SECRET manually (outside this blueprint).
+      # Phone provider: stub, matching primid-backend. The Android SMS Gateway is
+      # blocked by a boot-time guard in index.js when NODE_ENV=production. To use it
+      # here, set PHONE_LISTENER_PROVIDER=android and ANDROID_FORWARDER_HMAC_SECRET.
       - key: PHONE_LISTENER_PROVIDER
         value: stub
       - key: ANDROID_FORWARDER_HMAC_SECRET
