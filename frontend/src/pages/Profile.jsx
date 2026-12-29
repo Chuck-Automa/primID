@@ -276,7 +276,7 @@ export default function Profile() {
               <div>
                 <p style={{ fontSize: '14px', fontWeight: 600 }}>Tier 2 — Connect Google or Apple</p>
                 <p style={{ fontSize: '13px', color: '#555', marginTop: '4px' }}>
-                  Sign in with Google or Apple to reach Tier 2 and extend your session to 90 days.
+                  Sign in with Google or Apple to reach Tier 2 and stay signed in for up to 90 days.
                 </p>
               </div>
               <span style={{ fontSize: '16px', color: '#457b9d', flexShrink: 0 }}>›</span>
