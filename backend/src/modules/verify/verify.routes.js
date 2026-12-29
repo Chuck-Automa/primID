@@ -13,8 +13,49 @@ const {
   ecointerStub,
 } = require('./verify.controller');
 const { crawlSocialAccount } = require('./category-b/crawl.controller');
+const { clientIpKey } = require('../../shared/middleware/clientIp');
 
 const router = express.Router();
+
+// The per-number limit below is keyed on a value the caller chooses, so it can't stop one
+// client from cycling through numbers. This one can.
+const initiateIpLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 30,
+  message: { success: false, message: 'Too many verification attempts. Please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: clientIpKey,
+});
+
+// The client polls every 3 seconds while a challenge is pending.
+const phoneStatusLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  message: { success: false, message: 'Too many requests. Please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: clientIpKey,
+});
+
+const oauthLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: { success: false, message: 'Too many verification attempts. Please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: clientIpKey,
+});
+
+// Per-IP, and ahead of authenticate: authenticate itself does a DB lookup on every request.
+const crawlIpLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  message: { success: false, message: 'Too many requests. Please try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: clientIpKey,
+});
 
 const initiateLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
@@ -22,23 +63,25 @@ const initiateLimiter = rateLimit({
   message: { success: false, message: 'Too many verification attempts. Please try again later.' },
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => req.body.phoneNumber || req.ip,
+  keyGenerator: (req) => String(req.body.phoneNumber || clientIpKey(req)),
 });
 
 // Inverted phone challenge — pre-check that phoneNumber starts with '+'; full validation in normalizePhone().
 router.post(
   '/phone/initiate',
+  initiateIpLimiter,
   initiateLimiter,
   [body('phoneNumber').matches(/^\+/).withMessage('Please enter a valid phone number.')],
   validateRequest,
   initiatePhone
 );
 
-router.get('/phone/status/:challengeId', getPhoneStatus);
+router.get('/phone/status/:challengeId', phoneStatusLimiter, getPhoneStatus);
 
 // OAuth — authenticate required; this is an upgrade path for existing users only
 router.post(
   '/oauth',
+  oauthLimiter,
   authenticate,
   [
     body('provider').isIn(['google', 'apple']).withMessage('provider must be "google" or "apple"'),
@@ -58,7 +101,7 @@ const crawlLimiter = rateLimit({
   legacyHeaders: false,
   keyGenerator: (req) => `${req.userId}:${req.params.socialAccountId}`,
 });
-router.post('/social/:socialAccountId/crawl', authenticate, crawlLimiter, crawlSocialAccount);
+router.post('/social/:socialAccountId/crawl', crawlIpLimiter, authenticate, crawlLimiter, crawlSocialAccount);
 
 // Sprint 2 stubs — QV endpoints namespaced under /qv/
 router.post('/qv/zkpassport', zkPassportStub);

@@ -14,6 +14,7 @@ const path = require('path');
 const http = require('http');
 const https = require('https');
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 
 const app = require('./src/app');
 const features = require('./src/shared/flags/features');
@@ -31,7 +32,7 @@ const PORT = process.env.PORT || 3001;
 if (process.env.NODE_ENV !== 'production') {
   const caPath = path.join(__dirname, '../certs/rootCA.crt');
   const caApp = express();
-  caApp.get('/ca.crt', (req, res) => res.download(caPath, 'primID-dev-ca.crt'));
+  caApp.get('/ca.crt', rateLimit({ windowMs: 60 * 1000, max: 30 }), (req, res) => res.download(caPath, 'primID-dev-ca.crt'));
   http.createServer(caApp).listen(3002, '0.0.0.0', () =>
     console.log(`CA cert available at http://<your-local-ip>:3002/ca.crt`)
   );
