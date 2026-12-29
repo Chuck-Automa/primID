@@ -79,6 +79,8 @@ const addSocialAccount = async (req, res, next) => {
     // Create the new account with ALE-encrypted handle.
     const hmac       = computeHmac(canonicalHandle);
     const ciphertext = encrypt(canonicalHandle);
+    // Shown in the UI, which adds its own '@'. A Nostr canonical form is hex, so show the npub.
+    const displayHandle = normalizedPlatform === 'nostr' ? handle.trim() : canonicalHandle;
 
     const account = await prisma.socialAccount.create({
       data: {
@@ -86,7 +88,7 @@ const addSocialAccount = async (req, res, next) => {
         platform:     normalizedPlatform,
         handle:       ciphertext,
         handleHmac:   hmac,
-        handleSearch: handle,
+        handleSearch: displayHandle,
         isPublic:     !!isPublic,
       },
     });

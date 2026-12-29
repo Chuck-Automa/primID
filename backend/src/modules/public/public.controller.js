@@ -118,7 +118,7 @@ const lookupHandle = async (req, res, next) => {
 const suggestHandles = async (req, res, next) => {
   try {
     const { platform } = req.params;
-    const q = (req.query.q || '').trim();
+    const q = (req.query.q || '').trim().replace(/^@/, ''); // stored handles have no '@'
 
     if (!VALID_PLATFORMS.includes(platform)) {
       return res.status(400).json({ success: false, message: `Unknown platform: ${platform}` });

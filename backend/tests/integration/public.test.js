@@ -146,3 +146,11 @@ describe('verification history tiers', () => {
     expect(res.body.user.verifiedSince).toBe(SECOND);
   });
 });
+
+test('handle suggestions ignore a leading @', async () => {
+  prisma.socialAccount.findMany.mockClear();
+  prisma.socialAccount.findMany.mockResolvedValueOnce([{ handleSearch: 'chuckforluck' }]);
+  const res = await request(app).get('/api/public/suggestions/telegram').query({ q: '@chuck' });
+  expect(res.body.suggestions).toEqual(['chuckforluck']);
+  expect(prisma.socialAccount.findMany.mock.calls[0][0].where.handleSearch.startsWith).toBe('chuck');
+});
