@@ -144,4 +144,15 @@ describe('Attestations page', () => {
       expect(screen.getByText(/Cannot issue attestation to yourself/i)).toBeInTheDocument()
     );
   });
+
+  test.each([
+    ['phone-only', { phoneVerified: true, oauthVerifiedAt: null }, /Google or Apple to unlock attestations/],
+    ['OAuth-only', { phoneVerified: false, oauthVerifiedAt: '2026-01-01T00:00:00Z' }, /phone number to unlock attestations/],
+  ])('%s Tier 3 user is prompted for the missing method', async (_name, fields, prompt) => {
+    api.get = vi.fn().mockImplementation((url) => Promise.resolve({
+      data: url === '/api/user/me' ? { user: { id: 'u', currentTier: 3, ...fields } } : { attestations: [] },
+    }));
+    render(<MemoryRouter><Attestations /></MemoryRouter>);
+    expect(await screen.findByText(prompt)).toBeInTheDocument();
+  });
 });

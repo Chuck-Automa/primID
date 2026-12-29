@@ -116,6 +116,21 @@ describe('Profile page', () => {
     expect(screen.getByText(/Tier 2 — Connect Google or Apple/i)).toBeInTheDocument();
   });
 
+  test('phone-only Tier 3 user sees only the Google/Apple card', async () => {
+    mockProfileGet({ currentTier: 3, oauthVerifiedAt: null, oauthProvider: null });
+    renderProfile();
+    expect(await screen.findByText('Tier 2 — Connect Google or Apple')).toBeInTheDocument();
+    expect(screen.queryByText('Tier 2 — Verify your phone')).not.toBeInTheDocument();
+  });
+
+  test('OAuth-only Tier 3 user sees only the phone card, which opens phone verification', async () => {
+    mockProfileGet({ currentTier: 3, phoneVerified: false, phoneVerifiedAt: null });
+    renderProfile();
+    fireEvent.click(await screen.findByText('Tier 2 — Verify your phone'));
+    expect(mockNavigate).toHaveBeenCalledWith('/verify/phone', { state: { from: '/profile' } });
+    expect(screen.queryByText('Tier 2 — Connect Google or Apple')).not.toBeInTheDocument();
+  });
+
   test('never renders raw phone number or oauthSub', async () => {
     mockProfileGet({ phoneNumber: '+15555551234', oauthSub: 'google|abc' });
     renderProfile();

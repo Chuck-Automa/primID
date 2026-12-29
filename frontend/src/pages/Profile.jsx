@@ -268,7 +268,7 @@ export default function Profile() {
         <div>
           <h2 style={{ fontSize: '15px', fontWeight: 600, marginBottom: '14px' }}>Unlock higher trust</h2>
 
-          {(user.currentTier === null || user.currentTier === 3) && (
+          {(user.currentTier === null || (user.currentTier === 3 && !user.oauthVerifiedAt)) && (
             <div
               onClick={() => navigate('/verify/oauth', { state: { from: '/profile' } })}
               style={{ ...upgradeCardStyle, cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}
@@ -277,6 +277,22 @@ export default function Profile() {
                 <p style={{ fontSize: '14px', fontWeight: 600 }}>Tier 2 — Connect Google or Apple</p>
                 <p style={{ fontSize: '13px', color: '#555', marginTop: '4px' }}>
                   Sign in with Google or Apple to reach Tier 2 and stay signed in for up to 90 days.
+                </p>
+              </div>
+              <span style={{ fontSize: '16px', color: '#457b9d', flexShrink: 0 }}>›</span>
+            </div>
+          )}
+
+          {user.currentTier === 3 && !user.phoneVerified && (
+            <div
+              onClick={() => navigate('/verify/phone', { state: { from: '/profile' } })}
+              style={{ ...upgradeCardStyle, cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}
+            >
+              <div>
+                <p style={{ fontSize: '14px', fontWeight: 600 }}>Tier 2 — Verify your phone</p>
+                <p style={{ fontSize: '13px', color: '#555', marginTop: '4px' }}>
+                  Add your phone number to reach Tier 2 and stay signed in for up to 90 days. It also
+                  protects your account if you lose access to Google or Apple.
                 </p>
               </div>
               <span style={{ fontSize: '16px', color: '#457b9d', flexShrink: 0 }}>›</span>
