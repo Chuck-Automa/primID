@@ -111,6 +111,18 @@ describe('verifyAccessToken', () => {
   });
 });
 
+describe('JWT_SECRET minimum length', () => {
+  let saved;
+  beforeEach(() => { saved = process.env.JWT_SECRET; });
+  afterEach(() => { process.env.JWT_SECRET = saved; });
+
+  test('sign and verify both reject a 31-byte secret', async () => {
+    process.env.JWT_SECRET = 'a'.repeat(31);
+    await expect(generateAccessToken(USER_ID, 2)).rejects.toThrow('at least 32 bytes');
+    await expect(verifyAccessToken(LEGACY_HS256)).rejects.toThrow('at least 32 bytes');
+  });
+});
+
 describe('generateRefreshToken', () => {
   test('returns an 80-character hex string', () => {
     const token = generateRefreshToken();

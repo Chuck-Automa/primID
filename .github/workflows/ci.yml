@@ -47,7 +47,7 @@ jobs:
         run: npm test -- --ci --forceExit
         env:
           NODE_ENV: test
-          JWT_SECRET: test-secret-not-for-production
+          JWT_SECRET: test-secret-not-for-production-32-bytes-min
           ALE_ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000000
           HMAC_SECRET: test-hmac-secret-not-for-production
 

@@ -1,4 +1,14 @@
 require('dotenv').config();
+
+// JWT_SECRET must exist and be >= 32 bytes. Fail closed at boot in every
+// environment — a weak signing key is a platform-wide compromise.
+try {
+  require('./src/shared/config/jwtSecret').getJwtSecretKey();
+} catch (err) {
+  console.error(`[server] ${err.message}. Refusing to start.`);
+  process.exit(1);
+}
+
 const fs = require('fs');
 const path = require('path');
 const http = require('http');

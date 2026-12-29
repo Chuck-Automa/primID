@@ -23,7 +23,7 @@ services:
           name: primid-db
           property: connectionString
       - key: JWT_SECRET
-        generateValue: true            # Render generates a secure random value
+        generateValue: true            # must be >= 32 bytes; server refuses to start otherwise — verify in dashboard
       - key: CORS_ORIGIN
         sync: false                    # Set manually in Render dashboard → frontend URL
       # ALE encryption — generate with: openssl rand -hex 32

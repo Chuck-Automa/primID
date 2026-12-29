@@ -96,8 +96,9 @@ npx prisma migrate dev
 npm run dev                       # http://localhost:3001
 ```
 
-Generate each key with `openssl rand -hex 32`. `HMAC_SECRET` must differ from
-`ALE_ENCRYPTION_KEY`.
+Generate each key (`JWT_SECRET`, `ALE_ENCRYPTION_KEY`, `HMAC_SECRET`) with
+`openssl rand -hex 32`. `HMAC_SECRET` must differ from `ALE_ENCRYPTION_KEY`. The server will
+not start if `JWT_SECRET` is shorter than 32 bytes.
 
 ### Frontend
 
