@@ -80,6 +80,20 @@ describe('POST /api/social-accounts', () => {
     expect(res.body.account.platform).toBe('github');
   });
 
+  test.each([
+    ['telegram', '@ChuckForLuck', 'chuckforluck'],
+    ['telegram', 'https://t.me/ChuckForLuck', 'chuckforluck'],
+    ['nostr', 'npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6', 'npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6'],
+  ])('%s handle %s is displayed as %s', async (platform, typed, shown) => {
+    mockAuthTombstone();
+    prisma.socialAccount.create.mockClear();
+    prisma.socialAccount.create.mockResolvedValue(makeAccount());
+    prisma.socialAccount.findMany.mockResolvedValue([]);
+    const res = await request(app).post('/api/social-accounts').set(await authHeader()).send({ platform, handle: typed });
+    expect(res.status).toBe(201);
+    expect(prisma.socialAccount.create.mock.calls[0][0].data.handleSearch).toBe(shown);
+  });
+
   test('201 — platform is lowercased before storage', async () => {
     mockAuthTombstone();
     prisma.socialAccount.create.mockResolvedValue(makeAccount({ platform: 'farcaster' }));

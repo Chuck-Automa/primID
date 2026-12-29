@@ -26,7 +26,8 @@ const PLATFORM_URLS = {
 };
 
 export default function ProfileCard() {
-  const { platform, handle } = useParams();
+  const { platform, handle: rawHandle } = useParams();
+  const handle = rawHandle.replace(/^@/, ''); // links may carry the '@' this page adds itself
   const navigate = useNavigate();
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
