@@ -3,7 +3,7 @@ const { createRemoteJWKSet, jwtVerify } = require('../../../vendor/jose');
 const { generateCode, isOnStagingWhitelist } = require('../../shared/utils/otp.util');
 const { computeAndSaveTier } = require('../../shared/utils/computeTier');
 const { issueSession } = require('../../shared/services/session.service');
-const { normalizePhone, computeHmac, encrypt } = require('../../shared/utils/crypto.util');
+const { normalizePhone, computeHmac, encrypt, decrypt } = require('../../shared/utils/crypto.util');
 const features = require('../../shared/flags/features');
 
 const CHALLENGE_TTL_MS = 15 * 60 * 1000; // 15 minutes
@@ -78,6 +78,21 @@ const initiatePhone = async (req, res, next) => {
     }
 
     const hmac = computeHmac(normalized);
+
+    // Changing a verified number isn't supported: a stolen session could swap in its own phone.
+    if (req.userId) {
+      const current = await prisma.user.findUnique({ where: { id: req.userId } });
+      if (current.phoneVerified && current.phoneNumberHmac !== hmac) {
+        return res.status(409).json({
+          success: false,
+          code:    'PHONE_ALREADY_SET',
+          message: 'Your account already has a verified phone number.',
+        });
+      }
+    }
+
+    // The row found or created here holds the encrypted number until it is verified. When a
+    // signed-in user is adding a phone, linkPhone() moves the number to their account then.
     let user = await prisma.user.findUnique({ where: { phoneNumberHmac: hmac } });
 
     if (!user) {
@@ -91,7 +106,7 @@ const initiatePhone = async (req, res, next) => {
     const expiresAt = new Date(Date.now() + CHALLENGE_TTL_MS);
 
     const challenge = await prisma.challenge.create({
-      data: { userId: user.id, channel: 'phone', phoneNumberHmac: hmac, code, expiresAt },
+      data: { userId: req.userId || user.id, channel: 'phone', phoneNumberHmac: hmac, code, expiresAt },
     });
 
     // Stub path applies to branch 1 (whitelisted) and branch 3's stale-heartbeat
@@ -127,6 +142,29 @@ const initiatePhone = async (req, res, next) => {
   }
 };
 
+// Move a number the user has just proven they control onto their account. Returns the updated
+// user, or null if the number is verified on another account. An unverified holder is only a
+// placeholder left by /initiate, so it gives the number up.
+async function linkPhone(userId, phoneNumberHmac) {
+  return prisma.$transaction(async (tx) => {
+    const holder = await tx.user.findUnique({ where: { phoneNumberHmac } });
+    if (!holder || holder.phoneVerified) return null;
+
+    const phoneNumber = encrypt(decrypt(holder.phoneNumber));
+    // Conditional on phoneVerified, so a verification that lands meanwhile wins.
+    const released = await tx.user.updateMany({
+      where: { id: holder.id, phoneVerified: false, phoneNumberHmac },
+      data:  { phoneNumber: null, phoneNumberHmac: null },
+    });
+    if (released.count !== 1) return null;
+
+    return tx.user.update({
+      where: { id: userId },
+      data:  { phoneNumber, phoneNumberHmac, phoneVerified: true, phoneVerifiedAt: new Date() },
+    });
+  });
+}
+
 // GET /api/verify/phone/status/:challengeId
 // Polls whether the user has texted the code to the listener number.
 // On usedAt set: marks phone verified, computes tier, roots a new session.
@@ -157,10 +195,22 @@ const getPhoneStatus = async (req, res, next) => {
       return res.status(410).json({ success: false, message: 'Account no longer exists.' });
     }
 
-    user = await prisma.user.update({
-      where: { id: user.id },
-      data:  { phoneVerified: true, phoneVerifiedAt: user.phoneVerifiedAt ?? new Date() },
-    });
+    if (user.phoneNumberHmac === challenge.phoneNumberHmac) {
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data:  { phoneVerified: true, phoneVerifiedAt: user.phoneVerifiedAt ?? new Date() },
+      });
+    } else {
+      const linked = user.phoneVerified ? null : await linkPhone(user.id, challenge.phoneNumberHmac);
+      if (!linked) {
+        return res.status(409).json({
+          success: false,
+          code:    'PHONE_ALREADY_LINKED',
+          message: 'This phone number is already linked to another account.',
+        });
+      }
+      user = linked;
+    }
 
     user = await computeAndSaveTier(user.id);
     const accessToken = await issueSession(res, user);

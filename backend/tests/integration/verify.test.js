@@ -194,7 +194,7 @@ describe('GET /api/verify/phone/status/:challengeId', () => {
     const verifiedUser = makeUser({ phoneVerified: true, phoneVerifiedAt: new Date() });
 
     prisma.challenge.findFirst.mockResolvedValueOnce({
-      id: 'ch-done', userId: verifiedUser.id, usedAt: new Date(),
+      id: 'ch-done', userId: verifiedUser.id, usedAt: new Date(), phoneNumberHmac: `hmac::${PHONE}`,
     });
     prisma.user.findUnique.mockResolvedValueOnce(verifiedUser);
     prisma.user.update.mockResolvedValueOnce({ ...verifiedUser, phoneVerified: true });
@@ -220,6 +220,69 @@ describe('GET /api/verify/phone/status/:challengeId', () => {
     const res = await request(app).get('/api/verify/phone/status/nonexistent');
 
     expect(res.status).toBe(404);
+  });
+});
+
+describe('adding a phone while signed in', () => {
+  const oauthUser = (o = {}) => makeUser({
+    id: 'uid-oauth', phoneNumber: null, phoneNumberHmac: null, oauthVerifiedAt: new Date(), ...o,
+  });
+  const usedChallenge = { id: 'ch-link', userId: 'uid-oauth', usedAt: new Date(), phoneNumberHmac: `hmac::${PHONE}` };
+
+  beforeEach(() => { prisma.$transaction.mockImplementation((arg) => (typeof arg === 'function' ? arg(prisma) : Promise.all(arg))); });
+  afterEach(() => { prisma.$transaction.mockReset().mockResolvedValue([]); });
+
+  test('the challenge belongs to the signed-in user, not the number', async () => {
+    mockAuthTombstone();
+    prisma.user.findUnique.mockResolvedValueOnce(oauthUser()).mockResolvedValueOnce(makeUser({ id: 'uid-placeholder' }));
+    prisma.challenge.create.mockResolvedValueOnce({ id: 'ch-link' });
+    const res = await request(app).post('/api/verify/phone/initiate')
+      .set('Authorization', `Bearer ${await makeAuthToken('uid-oauth')}`).send({ phoneNumber: PHONE });
+    expect(res.status).toBe(200);
+    expect(prisma.challenge.create.mock.calls[0][0].data.userId).toBe('uid-oauth');
+  });
+
+  test('401 — a stale token is rejected, not treated as signed out', async () => {
+    const res = await request(app).post('/api/verify/phone/initiate')
+      .set('Authorization', 'Bearer not.a.jwt').send({ phoneNumber: PHONE });
+    expect(res.status).toBe(401);
+    expect(prisma.challenge.create).not.toHaveBeenCalled();
+  });
+
+  test('409 PHONE_ALREADY_SET — a verified number cannot be swapped', async () => {
+    mockAuthTombstone();
+    prisma.user.findUnique.mockResolvedValueOnce(oauthUser({ phoneVerified: true, phoneNumberHmac: 'hmac::+15555550199' }));
+    const res = await request(app).post('/api/verify/phone/initiate')
+      .set('Authorization', `Bearer ${await makeAuthToken('uid-oauth')}`).send({ phoneNumber: PHONE });
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('PHONE_ALREADY_SET');
+  });
+
+  test('confirming moves the number from the placeholder to the signed-in user', async () => {
+    const linked = oauthUser({ phoneVerified: true, phoneNumberHmac: `hmac::${PHONE}` });
+    prisma.challenge.findFirst.mockResolvedValueOnce(usedChallenge);
+    prisma.user.findUnique.mockResolvedValueOnce(oauthUser()).mockResolvedValueOnce(makeUser({ id: 'uid-placeholder' }));
+    prisma.user.updateMany.mockResolvedValueOnce({ count: 1 });
+    prisma.user.update.mockResolvedValueOnce(linked).mockResolvedValueOnce({ ...linked, currentTier: 2 });
+    prisma.user.findUniqueOrThrow.mockResolvedValueOnce(linked);
+    const res = await request(app).get('/api/verify/phone/status/ch-link');
+    expect(res.status).toBe(200);
+    expect(res.body.user).toEqual({ id: 'uid-oauth', currentTier: 2 });
+    expect(prisma.user.updateMany.mock.calls[0][0].where.id).toBe('uid-placeholder');
+    expect(prisma.user.update.mock.calls[0][0]).toMatchObject({
+      where: { id: 'uid-oauth' }, data: { phoneNumber: `enc::${PHONE}`, phoneVerified: true },
+    });
+  });
+
+  test('409 PHONE_ALREADY_LINKED — the number is verified on another account', async () => {
+    prisma.challenge.findFirst.mockResolvedValueOnce(usedChallenge);
+    prisma.user.findUnique.mockResolvedValueOnce(oauthUser())
+      .mockResolvedValueOnce(makeUser({ id: 'uid-other', phoneVerified: true }));
+    const res = await request(app).get('/api/verify/phone/status/ch-link');
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('PHONE_ALREADY_LINKED');
+    expect(res.headers['set-cookie']).toBeUndefined();
+    expect(prisma.user.update).not.toHaveBeenCalled();
   });
 });
 

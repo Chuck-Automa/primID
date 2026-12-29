@@ -10,6 +10,7 @@ const prisma = {
     findUnique:        jest.fn(),
     findUniqueOrThrow: jest.fn(),
     update:            jest.fn(),
+    updateMany:        jest.fn(),
     create:            jest.fn(),
   },
   attestation: {
