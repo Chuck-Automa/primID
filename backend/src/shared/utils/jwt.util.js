@@ -7,16 +7,14 @@ const { getJwtSecretKey } = require('../config/jwtSecret');
 // Single allowed algorithm. jwtVerify rejects any other alg, including "none".
 const ALG = 'HS256';
 
-// Access-token lifetime. Tier 3 = 24h, all other tiers = 15m. This preserves the
-// pre-jose behavior exactly (decision D3). PROMPT_tier_session_policy.md moves every
-// tier to 15m and rewrites this comment.
+const ACCESS_TOKEN_TTL = '15m'; // every tier (CLAUDE.md §5)
+
 async function generateAccessToken(userId, tier) {
-  const expiresIn = tier === 3 ? '24h' : '15m';
   return new SignJWT({ current_tier: tier })
     .setProtectedHeader({ alg: ALG, typ: 'JWT' })
     .setSubject(userId)
     .setIssuedAt()
-    .setExpirationTime(expiresIn)
+    .setExpirationTime(ACCESS_TOKEN_TTL)
     .sign(getJwtSecretKey());
 }
 
