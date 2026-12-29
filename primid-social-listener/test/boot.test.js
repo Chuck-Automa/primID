@@ -252,3 +252,12 @@ test('PHONE_LISTENER_PROVIDER=android: boots past module resolution and binds $P
   child.kill('SIGKILL');
   await exited;
 });
+
+test('refuses to start with a 31-byte HMAC_SECRET, without printing it', async () => {
+  const secret = 'zq7-distinctive-secret-value-31';
+  const { exited, getOutput } = spawnListener(0, { HMAC_SECRET: secret });
+  assert.equal((await exited).code, 1);
+  const { stdout, stderr } = getOutput();
+  assert.match(stderr, /HMAC_SECRET must be at least 32 bytes/);
+  assert.ok(!(stdout + stderr).includes(secret));
+});

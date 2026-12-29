@@ -3,7 +3,7 @@ const path = require('path');
 
 const BACKEND_ROOT = path.join(__dirname, '../..');
 
-test('server refuses to start with a 31-byte JWT_SECRET', async () => {
+test.each(['JWT_SECRET', 'HMAC_SECRET'])('server refuses to start with a 31-byte %s', async (name) => {
   const secret = 'zq7-distinctive-secret-value-31';
   expect(Buffer.byteLength(secret)).toBe(31);
 
@@ -11,7 +11,9 @@ test('server refuses to start with a 31-byte JWT_SECRET', async () => {
   const child = spawn(process.execPath, ['server.js'], {
     cwd: BACKEND_ROOT,
     env: {
-      JWT_SECRET: secret,
+      JWT_SECRET: 'a'.repeat(32),
+      HMAC_SECRET: 'b'.repeat(32),
+      [name]: secret,
       DATABASE_URL: 'postgresql://test:test@localhost:5432/test',
     },
   });
@@ -29,6 +31,7 @@ test('server refuses to start with a 31-byte JWT_SECRET', async () => {
   clearTimeout(timer);
 
   expect(code).toBe(1);
+  expect(stderr).toContain(`${name} must be at least 32 bytes`);
   expect(stderr).toContain('Refusing to start');
   expect(stderr).not.toContain(secret);
   expect(stdout).not.toContain(secret);
