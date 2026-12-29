@@ -14,8 +14,8 @@ function computeTierFromUser(user) {
 
   if (zkCount >= 2) return 0;
   if (zkCount >= 1) return 1;
-  if (user.oauthVerifiedAt) return 2;
-  if (user.phoneVerified) return 3;
+  if (user.oauthVerifiedAt && user.phoneVerified) return 2;
+  if (user.oauthVerifiedAt || user.phoneVerified) return 3;
   return null; // Ghost
 }
 
