@@ -128,3 +128,21 @@ describe('GET /api/public/attestations/:platform/:handle', () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe('verification history tiers', () => {
+  const FIRST = '2026-01-01T00:00:00.000Z';
+  const SECOND = '2026-02-01T00:00:00.000Z';
+  test.each([
+    ['phone then OAuth', { phoneVerifiedAt: FIRST, oauthVerifiedAt: SECOND }, 2, [['oauth_verified', 2], ['phone_verified', 3]]],
+    ['OAuth then phone', { phoneVerifiedAt: SECOND, oauthVerifiedAt: FIRST }, 2, [['phone_verified', 2], ['oauth_verified', 3]]],
+    ['OAuth only', { phoneVerifiedAt: null, oauthVerifiedAt: SECOND }, 3, [['oauth_verified', 3]]],
+  ])('%s', async (_name, dates, currentTier, expected) => {
+    prisma.socialAccount.findFirst.mockResolvedValueOnce({ id: 'sa', userId: USER_ID, conflictFlagged: false });
+    prisma.user.findUnique.mockResolvedValueOnce(makeUser({ ...dates, currentTier }));
+    prisma.socialHandleConflict.findMany.mockResolvedValueOnce([]);
+    const res = await request(app).get('/api/public/lookup/github/octocat');
+    expect(res.status).toBe(200);
+    expect(res.body.user.verificationHistory.map((e) => [e.event, e.tier])).toEqual(expected);
+    expect(res.body.user.verifiedSince).toBe(SECOND);
+  });
+});

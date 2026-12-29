@@ -20,12 +20,11 @@ describe('computeTierFromUser', () => {
     expect(computeTierFromUser({ ...base, phoneVerified: true })).toBe(3);
   });
 
-  test('returns 2 when OAuth is verified (no ZK proofs)', () => {
-    expect(computeTierFromUser({ ...base, oauthVerifiedAt: new Date() })).toBe(2);
+  test('returns 3 when only OAuth is verified', () => {
+    expect(computeTierFromUser({ ...base, oauthVerifiedAt: new Date() })).toBe(3);
   });
 
-  test('returns 2 when OAuth + phone are both verified (ZK takes priority)', () => {
-    // OAuth alone → 2; phone alone → 3; together → 2 (higher trust wins)
+  test('returns 2 when OAuth + phone are both verified', () => {
     expect(computeTierFromUser({ ...base, oauthVerifiedAt: new Date(), phoneVerified: true })).toBe(2);
   });
 
