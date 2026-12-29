@@ -2,17 +2,10 @@
 // Copyright (C) 2026 PrimID Foundation
 const crypto = require('crypto');
 const { SignJWT, jwtVerify } = require('../../../vendor/jose');
+const { getJwtSecretKey } = require('../config/jwtSecret');
 
 // Single allowed algorithm. jwtVerify rejects any other alg, including "none".
 const ALG = 'HS256';
-
-// Presence check only, same as before. The 32-byte minimum is added by
-// PROMPT_jwt_secret_min_length.md.
-function secretKey() {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) throw new Error('JWT_SECRET not set');
-  return new TextEncoder().encode(secret);
-}
 
 // Access-token lifetime. Tier 3 = 24h, all other tiers = 15m. This preserves the
 // pre-jose behavior exactly (decision D3). PROMPT_tier_session_policy.md moves every
@@ -24,11 +17,11 @@ async function generateAccessToken(userId, tier) {
     .setSubject(userId)
     .setIssuedAt()
     .setExpirationTime(expiresIn)
-    .sign(secretKey());
+    .sign(getJwtSecretKey());
 }
 
 async function verifyAccessToken(token) {
-  const { payload } = await jwtVerify(token, secretKey(), { algorithms: [ALG] });
+  const { payload } = await jwtVerify(token, getJwtSecretKey(), { algorithms: [ALG] });
   return payload;
 }
 
