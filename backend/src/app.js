@@ -13,11 +13,12 @@ const attestationsRoutes = require('./modules/attestations/attestations.routes')
 const socialRoutes = require('./modules/social/social.routes');
 const publicRoutes = require('./modules/public/public.routes');
 const { errorHandler } = require('./shared/middleware/errorHandler');
+const { TRUSTED_PROXIES, clientIpKey } = require('./shared/middleware/clientIp');
 const { attachSafeBody } = require('./shared/middleware/loggerScrub');
 
 const app = express();
 
-app.set('trust proxy', 1);
+app.set('trust proxy', TRUSTED_PROXIES);
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
 
@@ -63,6 +64,7 @@ const healthRateLimit = rateLimit({
   max: 30,
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: clientIpKey,
 });
 
 const HEALTH_CACHE_TTL_MS = 5000; // WEB_CONCURRENCY=1 (CLAUDE_ENVIRONMENTS.md) — in-process cache is coherent

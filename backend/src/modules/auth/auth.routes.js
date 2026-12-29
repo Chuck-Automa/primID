@@ -1,6 +1,7 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { register, login, logout, refresh } = require('./auth.controller');
+const { clientIpKey } = require('../../shared/middleware/clientIp');
 const { registerValidation, validateRequest } = require('./auth.validator');
 
 const router = express.Router();
@@ -11,6 +12,7 @@ const authLimiter = rateLimit({
   message: { success: false, message: 'Too many requests. Please try again later.' },
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: clientIpKey,
 });
 
 const refreshLimiter = rateLimit({
@@ -19,6 +21,7 @@ const refreshLimiter = rateLimit({
   message: { success: false, message: 'Too many refresh attempts. Please try again later.' },
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: clientIpKey,
 });
 
 router.post('/register', authLimiter, registerValidation, validateRequest, register);
