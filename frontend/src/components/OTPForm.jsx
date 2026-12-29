@@ -93,9 +93,11 @@ export default function OTPForm({ onSuccess }) {
           login(resp.data.accessToken, resp.data.user);
           onSuccess(resp.data.user);
         }
-      } catch {
+      } catch (err) {
         clearInterval(interval);
-        setError('Verification expired. Please try again.');
+        setError(err.response?.status === 409
+          ? err.response.data.message
+          : 'Verification expired. Please try again.');
         setStep('phone');
       }
     }, POLL_INTERVAL_MS);

@@ -48,4 +48,9 @@ const authenticate = async (req, res, next) => {
   }
 };
 
-module.exports = { authenticate };
+// For routes that work signed out but act on the account when signed in. A token that is
+// present must be valid: treating a stale one as signed out would act on the wrong account.
+const authenticateIfPresent = (req, res, next) =>
+  (req.headers.authorization ? authenticate(req, res, next) : next());
+
+module.exports = { authenticate, authenticateIfPresent };

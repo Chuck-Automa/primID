@@ -2,7 +2,7 @@ const express = require('express');
 const { body } = require('express-validator');
 const rateLimit = require('express-rate-limit');
 const { validateRequest } = require('../auth/auth.validator');
-const { authenticate } = require('../../shared/middleware/authenticate');
+const { authenticate, authenticateIfPresent } = require('../../shared/middleware/authenticate');
 const {
   initiatePhone,
   getPhoneStatus,
@@ -73,6 +73,7 @@ router.post(
   initiateLimiter,
   [body('phoneNumber').matches(/^\+/).withMessage('Please enter a valid phone number.')],
   validateRequest,
+  authenticateIfPresent, // signed in: links the phone to this account
   initiatePhone
 );
 
