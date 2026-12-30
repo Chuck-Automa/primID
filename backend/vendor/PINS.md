@@ -105,6 +105,19 @@ runners satisfy the ≥2.327.1 runner requirement). Breaking changes checked aga
 Every input the workflow uses (`node-version-file`, `cache`, `cache-dependency-path`, `name`,
 `path`, `retention-days`) is present in each pinned `action.yml`.
 
+`.github/workflows/scorecard.yml` (OpenSSF Scorecard) pins its own set, separate from `ci.yml`.
+Resolve `ossf/` and `github/` actions from their own repos (`https://github.com/<owner>/<name>`).
+
+| Action | Release | Commit SHA | Pinned date |
+|---|---|---|---|
+| `actions/checkout` | v4.2.2 | `11bd71901bbe5b1630ceea73d27597364c9af683` | 2026-12-29 |
+| `ossf/scorecard-action` | v2.4.1 | `f49aabe0b5af0936a0987cfb85d86b75731b0186` | 2026-12-29 |
+| `actions/upload-artifact` | v4.6.1 | `4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1` | 2026-12-29 |
+| `github/codeql-action/upload-sarif` | v4.39.7 | `536ab0cf61cdc964bbc218ac93b5274e7c297b2c` | 2026-12-30 |
+
+`upload-sarif` moved from the floating `@v3` tag to the v4.39.7 SHA, the same release CodeQL
+default setup runs. Its only input here, `sarif_file`, is unchanged in v4.
+
 ## bcrypt
 
 Not vendored — removed from the codebase. `bcrypt` was listed in `package.json`
