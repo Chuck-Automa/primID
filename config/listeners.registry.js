@@ -29,7 +29,8 @@ module.exports = [
     staleAfterEnv: 'TELEGRAM_HEARTBEAT_STALE_AFTER_S',
     staleAfterDefault: 600,
     environments: ['dev', 'staging', 'prod'],
-    enabledFlag: 'TELEGRAM_SOCIAL_LISTENER',    // matches the adapter's own gate, boolean 'true'
+    enabledFlag: null,                         // TELEGRAM_SOCIAL_LISTENER is set on the listener, not the
+                                               // API. The heartbeat only runs while it is 'true'.
   },
   {
     key: 'github',

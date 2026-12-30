@@ -178,6 +178,16 @@ test('webhook mode: /healthz reports telegram=webhook and the webhook route is m
   });
   assert.equal(webhookRes.statusCode, 403);
 
+  const wrong = await fetch(`http://127.0.0.1:${port}/webhooks/telegram`, {
+    method: 'POST',
+    headers: { 'X-Telegram-Bot-Api-Secret-Token': 'wrong-value' },
+  });
+  assert.equal(wrong.status, 403);
+  const { stdout, stderr } = getOutput();
+  assert.match(stdout, /webhook rejected \(403\): secret header missing/);
+  assert.match(stdout, /webhook rejected \(403\): secret does not match/);
+  assert.doesNotMatch(stdout + stderr, /fake-secret|wrong-value/);
+
   assert.equal(child.exitCode, null, `process should still be running; stderr: ${getOutput().stderr}`);
   child.kill('SIGKILL');
   await exited;

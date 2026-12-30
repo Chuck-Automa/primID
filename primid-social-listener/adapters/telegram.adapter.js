@@ -118,20 +118,25 @@ async function processMessage(message) {
 
 // ── Webhook mode (production) ────────────────────────────────────────────────
 
-function verifyWebhookSecret(req) {
+// Returns null when the secret is valid, otherwise why it was refused. The reason
+// is logged, so it must never contain the secret or the received header.
+function webhookRejectionReason(req) {
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
   const header = req.get('X-Telegram-Bot-Api-Secret-Token');
-  if (!secret || !header) return false;
+  if (!secret) return 'TELEGRAM_WEBHOOK_SECRET is not set';
+  if (!header) return 'secret header missing';
 
   const expectedBuf = Buffer.from(secret, 'utf8');
   const actualBuf = Buffer.from(header, 'utf8');
-  if (expectedBuf.length !== actualBuf.length) return false;
-  return crypto.timingSafeEqual(expectedBuf, actualBuf);
+  const matches = expectedBuf.length === actualBuf.length && crypto.timingSafeEqual(expectedBuf, actualBuf);
+  return matches ? null : 'secret does not match TELEGRAM_WEBHOOK_SECRET';
 }
 
 async function handleWebhook(req, res) {
   // Step 1: secret validation — fail closed, before any parsing.
-  if (!verifyWebhookSecret(req)) {
+  const rejection = webhookRejectionReason(req);
+  if (rejection) {
+    console.log(`[telegram-adapter] webhook rejected (403): ${rejection}`);
     return res.status(403).end();
   }
 
