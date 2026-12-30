@@ -151,7 +151,7 @@ services:
       - key: TELEGRAM_SOCIAL_LISTENER
         value: "true"
       - key: TELEGRAM_LISTENER_MODE
-        value: "on"                    # off | polling | webhook — polling is dev-only, never set here
+        value: "webhook"               # off | polling | webhook — polling is dev-only, never set here
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: TELEGRAM_WEBHOOK_SECRET
