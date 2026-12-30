@@ -63,7 +63,11 @@ const initiateLimiter = rateLimit({
   message: { success: false, message: 'Too many verification attempts. Please try again later.' },
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => String(req.body.phoneNumber || clientIpKey(req)),
+  // Runs before validation, so phoneNumber can be any JSON value here.
+  keyGenerator: (req) => {
+    const { phoneNumber } = req.body;
+    return typeof phoneNumber === 'string' && phoneNumber ? phoneNumber : clientIpKey(req);
+  },
 });
 
 // Inverted phone challenge — pre-check that phoneNumber starts with '+'; full validation in normalizePhone().
@@ -71,7 +75,14 @@ router.post(
   '/phone/initiate',
   initiateIpLimiter,
   initiateLimiter,
-  [body('phoneNumber').matches(/^\+/).withMessage('Please enter a valid phone number.')],
+  [
+    body('phoneNumber')
+      .isString()
+      .withMessage('Please enter a valid phone number.')
+      .bail()
+      .matches(/^\+/)
+      .withMessage('Please enter a valid phone number.'),
+  ],
   validateRequest,
   authenticateIfPresent, // signed in: links the phone to this account
   initiatePhone
