@@ -72,6 +72,7 @@ if (process.env.PHONE_LISTENER_PROVIDER === 'android') {
 const prisma          = require('../backend/src/shared/db/prisma');
 const redditAdapter   = require('./adapters/reddit.adapter');
 const telegramAdapter = require('./adapters/telegram.adapter');
+const { startProcessHeartbeat } = require('./services/heartbeat.service');
 
 // Daily cleanup: delete expired challenges (both phone and social channels),
 // unconditionally — this process now always stays alive to run it, regardless
@@ -113,6 +114,8 @@ const app = require('./app');
 const PORT = process.env.PORT || process.env.LISTENER_WEBHOOK_PORT || 8090;
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`[listener] HTTP server running on port ${PORT}`);
+  // Mode was validated above, so 'true' here means the adapter is running.
+  if (process.env.TELEGRAM_SOCIAL_LISTENER === 'true') startProcessHeartbeat('telegram');
 });
 
 console.log('[listener] primid-social-listener started.');
