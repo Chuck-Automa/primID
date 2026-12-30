@@ -149,9 +149,9 @@ services:
       # bot token + setWebhook registration (secret_token = TELEGRAM_WEBHOOK_SECRET)
       # are done — see CLAUDE_CATEGORY_A_VERIFICATION.md / PLAN_telegram_listener.md.
       - key: TELEGRAM_SOCIAL_LISTENER
-        value: "false"
+        value: "true"
       - key: TELEGRAM_LISTENER_MODE
-        value: "off"                    # off | polling | webhook — polling is dev-only, never set here
+        value: "on"                    # off | polling | webhook — polling is dev-only, never set here
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: TELEGRAM_WEBHOOK_SECRET
