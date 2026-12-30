@@ -6,14 +6,6 @@ import api from '../services/api';
 
 const containerStyle = { padding: '76px 24px 100px' };
 
-const TIER_NAMES = {
-  0: 'Full Personhood',
-  1: 'Single CVA',
-  2: 'OAuth Verified',
-  3: 'Phone Verified',
-  null: 'Ghost',
-};
-
 const PLATFORM_URLS = {
   instagram: 'https://instagram.com/{handle}',
   x:         'https://x.com/{handle}',
@@ -114,12 +106,9 @@ export default function ProfileCard() {
       )}
 
       {/* Tier badge — hero element */}
-      <div style={{ marginBottom: '8px' }}>
+      <div style={{ marginBottom: user.verifiedSince ? '8px' : '20px' }}>
         <TierBadge tier={user.currentTier} size="large" />
       </div>
-      <p style={{ fontSize: '14px', color: '#888', marginBottom: user.verifiedSince ? '4px' : '20px' }}>
-        Tier {user.currentTier ?? 'Ghost'} — {TIER_NAMES[user.currentTier]}
-      </p>
       {user.verifiedSince && (
         <p style={{ fontSize: '12px', color: '#aaa', marginBottom: '20px' }}>
           Verified since {new Date(user.verifiedSince).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
