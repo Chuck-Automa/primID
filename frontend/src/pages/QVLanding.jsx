@@ -67,13 +67,13 @@ export default function QVLanding() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 0', borderBottom: '1px solid #eee' }}>
           <span style={{ fontSize: '18px', color: '#2d6a4f', width: '20px', textAlign: 'center' }}>◑</span>
           <p style={{ fontSize: '13px', margin: 0 }}>
-            <strong>1 QV</strong> from the pool below → <strong>Tier 1</strong>, Single CVA
+            <strong>1 QV</strong> from the pool below → <strong>Tier 1</strong>, Single QV
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 0' }}>
           <span style={{ fontSize: '18px', color: '#1a1a2e', width: '20px', textAlign: 'center' }}>●</span>
           <p style={{ fontSize: '13px', margin: 0 }}>
-            <strong>2 QVs</strong> from the pool below → <strong>Tier 0</strong>, Full Personhood
+            <strong>2 QVs</strong> from the pool below → <strong>Tier 0</strong>
           </p>
         </div>
         <p style={{ fontSize: '12px', color: '#888', marginTop: '10px' }}>

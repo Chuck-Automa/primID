@@ -85,12 +85,12 @@ export default function OAuthVerify() {
       </button>
 
       <div style={{ marginBottom: '32px' }}>
-        <div style={{ fontSize: '28px', color: '#457b9d', marginBottom: '8px' }}>▲</div>
         <h1 style={{ fontSize: '22px', fontWeight: 700, color: '#1a1a2e', marginBottom: '8px' }}>
-          Tier 2 — OAuth Verified
+          Add Google or Apple
         </h1>
         <p style={{ fontSize: '14px', color: '#666', lineHeight: 1.6 }}>
-          Connect a Google or Apple account to verify your identity and unlock a 90-day session.
+          Connect a Google or Apple account as a sign-in method. Together with a verified phone
+          number, it brings you to Tier 2.
         </p>
       </div>
 
@@ -99,9 +99,8 @@ export default function OAuthVerify() {
           What you get
         </p>
         <ul style={{ fontSize: '13px', color: '#555', paddingLeft: '16px', lineHeight: 1.8, margin: 0 }}>
-          <li>Session extended to 90 days</li>
-          <li>Ability to issue attestations</li>
-          <li>Pathway to Tier 1 via qualifying verifications</li>
+          <li>A recovery path if you lose access to your phone number</li>
+          <li>With both methods: Tier 2, sessions of up to 90 days, and the ability to issue attestations</li>
         </ul>
       </div>
 

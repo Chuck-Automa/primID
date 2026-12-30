@@ -19,9 +19,8 @@ export default function PhoneVerify() {
       </button>
 
       <div style={{ marginBottom: '32px' }}>
-        <div style={{ fontSize: '28px', color: '#e76f51', marginBottom: '8px' }}>■</div>
         <h1 style={{ fontSize: '22px', fontWeight: 700, color: '#1a1a2e', marginBottom: '8px' }}>
-          Tier 3 — Phone Verified
+          Add your phone number
         </h1>
         <p style={{ fontSize: '14px', color: '#666', lineHeight: 1.6 }}>
           Verify your phone number by texting a one-time code. Already verified? Sending a new
@@ -35,7 +34,7 @@ export default function PhoneVerify() {
         </p>
         <ul style={{ fontSize: '13px', color: '#555', paddingLeft: '16px', lineHeight: 1.8, margin: 0 }}>
           <li>A recovery path if you lose access to your other sign-in method</li>
-          <li>Progress toward Tier 2 once both base methods are complete</li>
+          <li>With both methods: Tier 2, sessions of up to 90 days, and the ability to issue attestations</li>
         </ul>
       </div>
 

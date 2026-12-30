@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import TierBadge from '../components/TierBadge';
 import api from '../services/api';
 import { PLATFORMS } from '../data/platforms';
+import { tierLabel } from '../data/tiers';
 import { useAuth } from '../context/AuthContext';
 
 const containerStyle = {
@@ -102,7 +103,10 @@ export default function Profile() {
   );
   if (!user) return null;
 
-  const tierNames = { 0: 'Full Personhood', 1: 'Single CVA', 2: 'OAuth Verified', 3: 'Phone Verified', null: 'Ghost' };
+  const hasPhone = Boolean(user.phoneVerified);
+  const hasOauth = Boolean(user.oauthVerifiedAt);
+  const isBaseTier = user.currentTier === null || user.currentTier >= 2;
+  const oauthName = { google: 'Google', apple: 'Apple' }[user.oauthProvider] ?? 'Google/Apple';
 
   return (
     <div style={containerStyle}>
@@ -168,9 +172,6 @@ export default function Profile() {
 
       <div style={{ marginBottom: '28px' }}>
         <TierBadge tier={user.currentTier} size="large" />
-        <p style={{ marginTop: '12px', fontSize: '14px', color: '#666' }}>
-          Tier {user.currentTier ?? 'Ghost'} — {tierNames[user.currentTier]}
-        </p>
       </div>
 
       <div style={sectionStyle}>
@@ -181,27 +182,24 @@ export default function Profile() {
             tier: 3,
             symbol: '■',
             color: '#e76f51',
-            name: 'Phone Verified',
-            description: 'SMS one-time passcode',
-            completed: user.phoneVerified,
-            date: user.phoneVerifiedAt,
-            link: '/verify/phone',
+            description: 'Phone (SMS) or Google/Apple',
+            completed: hasPhone || hasOauth,
+            methods: [
+              { id: 'phone', name: 'Phone (SMS)', completed: hasPhone, date: user.phoneVerifiedAt, link: '/verify/phone' },
+              { id: 'oauth', name: oauthName, completed: hasOauth, date: user.oauthVerifiedAt, link: '/verify/oauth' },
+            ],
           },
           {
             tier: 2,
             symbol: '▲',
             color: '#457b9d',
-            name: 'OAuth Verified',
-            description: user.oauthProvider ? `${user.oauthProvider}` : 'Google or Apple',
-            completed: !!user.oauthVerifiedAt,
-            date: user.oauthVerifiedAt,
-            link: '/verify/oauth',
+            description: 'Both phone and Google/Apple',
+            completed: hasPhone && hasOauth,
           },
           {
             tier: 1,
             symbol: '◑',
             color: '#2d6a4f',
-            name: 'Single CVA',
             description: 'One qualifying verification (QV)',
             completed: user.zkPassportVerified || user.zkEmailVerified || user.pohVerified || user.ecointerVerified,
             date: user.zkPassportVerifiedAt || user.zkEmailVerifiedAt || user.pohVerifiedAt || user.ecointerVerifiedAt,
@@ -211,15 +209,14 @@ export default function Profile() {
             tier: 0,
             symbol: '●',
             color: '#1a1a2e',
-            name: 'Full Personhood',
             description: 'Two qualifying verifications (QVs)',
             completed: user.currentTier === 0,
             date: null,
             link: '/verify/qv',
           },
-        ].map(({ tier, symbol, color, name, description, completed, date, link }) => (
+        ].map(({ tier, symbol, color, description, completed, date, link, methods }) => (
+          <React.Fragment key={tier}>
           <div
-            key={tier}
             data-testid={`tier-row-${tier}`}
             onClick={() => link && navigate(link, { state: { from: '/profile' } })}
             style={{
@@ -236,7 +233,7 @@ export default function Profile() {
             </span>
             <div style={{ flex: 1 }}>
               <p style={{ fontSize: '13px', fontWeight: 600, color: completed ? '#222' : '#aaa', margin: 0 }}>
-                Tier {tier} — {name}
+                {tierLabel(tier)}
               </p>
               <p style={{ fontSize: '11px', color: '#aaa', margin: '2px 0 0' }}>{description}</p>
             </div>
@@ -260,39 +257,63 @@ export default function Profile() {
               )}
             </div>
           </div>
+          {methods?.map((m) => (
+            <div
+              key={m.id}
+              data-testid={`method-row-${m.id}`}
+              onClick={() => navigate(m.link, { state: { from: '/profile' } })}
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                padding: '8px 0 8px 32px',
+                borderBottom: '1px solid #eee',
+                cursor: 'pointer',
+                fontSize: '12px',
+              }}
+            >
+              <span style={{ color: m.completed ? '#222' : '#aaa' }}>{m.name}</span>
+              <span style={{ color: m.completed ? '#2d6a4f' : '#457b9d' }}>
+                {m.completed ? `✓ ${m.date ? new Date(m.date).toLocaleDateString() : 'Done'}` : 'Not yet'} ›
+              </span>
+            </div>
+          ))}
+          </React.Fragment>
         ))}
       </div>
 
       {/* Upgrade prompts — informational only in Sprint 1 */}
-      {(user.currentTier === null || user.currentTier >= 2) && (
+      {isBaseTier && (
         <div>
           <h2 style={{ fontSize: '15px', fontWeight: 600, marginBottom: '14px' }}>Unlock higher trust</h2>
 
-          {(user.currentTier === null || (user.currentTier === 3 && !user.oauthVerifiedAt)) && (
+          {!hasOauth && (
             <div
               onClick={() => navigate('/verify/oauth', { state: { from: '/profile' } })}
               style={{ ...upgradeCardStyle, cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}
             >
               <div>
-                <p style={{ fontSize: '14px', fontWeight: 600 }}>Tier 2 — Connect Google or Apple</p>
+                <p style={{ fontSize: '14px', fontWeight: 600 }}>Add Google or Apple</p>
                 <p style={{ fontSize: '13px', color: '#555', marginTop: '4px' }}>
-                  Sign in with Google or Apple to reach Tier 2 and stay signed in for up to 90 days.
+                  {hasPhone
+                    ? 'This is the method you have left to add for Tier 2, with sessions of up to 90 days. It also protects your account if you lose access to your phone number.'
+                    : 'Add this sign-in method to reach Tier 3.'}
                 </p>
               </div>
               <span style={{ fontSize: '16px', color: '#457b9d', flexShrink: 0 }}>›</span>
             </div>
           )}
 
-          {user.currentTier === 3 && !user.phoneVerified && (
+          {!hasPhone && (
             <div
               onClick={() => navigate('/verify/phone', { state: { from: '/profile' } })}
               style={{ ...upgradeCardStyle, cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}
             >
               <div>
-                <p style={{ fontSize: '14px', fontWeight: 600 }}>Tier 2 — Verify your phone</p>
+                <p style={{ fontSize: '14px', fontWeight: 600 }}>Add your phone number</p>
                 <p style={{ fontSize: '13px', color: '#555', marginTop: '4px' }}>
-                  Add your phone number to reach Tier 2 and stay signed in for up to 90 days. It also
-                  protects your account if you lose access to Google or Apple.
+                  {hasOauth
+                    ? 'This is the method you have left to add for Tier 2, with sessions of up to 90 days. It also protects your account if you lose access to Google or Apple.'
+                    : 'Add this sign-in method to reach Tier 3.'}
                 </p>
               </div>
               <span style={{ fontSize: '16px', color: '#457b9d', flexShrink: 0 }}>›</span>
@@ -322,7 +343,7 @@ export default function Profile() {
               <div>
                 <p style={{ fontSize: '14px', fontWeight: 600 }}>Tier 0 — Add a second qualifying verification</p>
                 <p style={{ fontSize: '13px', color: '#555', marginTop: '4px' }}>
-                  Two qualifying verifications (QVs) earn Full Personhood. (Available in Sprint 2)
+                  Two qualifying verifications (QVs) bring you to Tier 0. (Available in Sprint 2)
                 </p>
               </div>
               <span style={{ fontSize: '16px', color: '#457b9d', flexShrink: 0 }}>›</span>

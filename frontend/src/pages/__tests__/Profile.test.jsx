@@ -73,14 +73,14 @@ describe('Profile page', () => {
     renderProfile();
     await waitFor(() => expect(screen.getByRole('heading', { name: /^Profile$/i })).toBeInTheDocument());
     expect(screen.getAllByText('▲').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(/OAuth Verified/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Tier 2').length).toBeGreaterThanOrEqual(1);
   });
 
   test('shows "Done" for completed tiers', async () => {
     mockProfileGet();
     renderProfile();
     await waitFor(() => screen.getByRole('heading', { name: /^Profile$/i }));
-    // Tier 3 (Phone Verified) and Tier 2 (OAuth) are both done
+    // Both methods are complete, so Tier 3 and Tier 2 are both done
     const doneMarkers = screen.getAllByText(/✓ Done/);
     expect(doneMarkers.length).toBeGreaterThanOrEqual(2);
   });
@@ -113,22 +113,32 @@ describe('Profile page', () => {
     mockProfileGet({ currentTier: 3, oauthVerifiedAt: null, oauthProvider: null });
     renderProfile();
     await waitFor(() => screen.getByRole('heading', { name: /^Profile$/i }));
-    expect(screen.getByText(/Tier 2 — Connect Google or Apple/i)).toBeInTheDocument();
+    expect(screen.getByText(/Add Google or Apple/i)).toBeInTheDocument();
   });
 
   test('phone-only Tier 3 user sees only the Google/Apple card', async () => {
     mockProfileGet({ currentTier: 3, oauthVerifiedAt: null, oauthProvider: null });
     renderProfile();
-    expect(await screen.findByText('Tier 2 — Connect Google or Apple')).toBeInTheDocument();
-    expect(screen.queryByText('Tier 2 — Verify your phone')).not.toBeInTheDocument();
+    expect(await screen.findByText('Add Google or Apple')).toBeInTheDocument();
+    expect(screen.queryByText('Add your phone number')).not.toBeInTheDocument();
   });
 
   test('OAuth-only Tier 3 user sees only the phone card, which opens phone verification', async () => {
     mockProfileGet({ currentTier: 3, phoneVerified: false, phoneVerifiedAt: null });
     renderProfile();
-    fireEvent.click(await screen.findByText('Tier 2 — Verify your phone'));
+    fireEvent.click(await screen.findByText('Add your phone number'));
     expect(mockNavigate).toHaveBeenCalledWith('/verify/phone', { state: { from: '/profile' } });
-    expect(screen.queryByText('Tier 2 — Connect Google or Apple')).not.toBeInTheDocument();
+    expect(screen.queryByText('Add Google or Apple')).not.toBeInTheDocument();
+  });
+
+  test.each([
+    ['Google only', { currentTier: 3, phoneVerified: false, phoneVerifiedAt: null }],
+    ['phone only', { currentTier: 3, oauthVerifiedAt: null, oauthProvider: null }],
+  ])('%s: Tier 3 is done and Tier 2 is not', async (_name, fields) => {
+    mockProfileGet(fields);
+    renderProfile();
+    expect(await screen.findByTestId('tier-row-3')).toHaveTextContent('✓ Done');
+    expect(screen.getByTestId('tier-row-2')).toHaveTextContent('Not yet');
   });
 
   test('never renders raw phone number or oauthSub', async () => {
@@ -139,33 +149,33 @@ describe('Profile page', () => {
     expect(screen.queryByText('google|abc')).not.toBeInTheDocument();
   });
 
-  test('clicking a completed tier row navigates to its verification screen (re-verify)', async () => {
+  test('clicking a completed method row navigates to its verification screen (re-verify)', async () => {
     mockProfileGet(); // currentTier 2, phoneVerified true, oauthVerifiedAt set — both rows completed
     renderProfile();
     await waitFor(() => screen.getByRole('heading', { name: /^Profile$/i }));
 
-    fireEvent.click(screen.getByTestId('tier-row-3'));
+    fireEvent.click(screen.getByTestId('method-row-phone'));
     expect(mockNavigate).toHaveBeenCalledWith('/verify/phone', { state: { from: '/profile' } });
 
-    fireEvent.click(screen.getByTestId('tier-row-2'));
+    fireEvent.click(screen.getByTestId('method-row-oauth'));
     expect(mockNavigate).toHaveBeenCalledWith('/verify/oauth', { state: { from: '/profile' } });
   });
 
-  test('clicking an incomplete tier row navigates to its verification screen', async () => {
+  test('clicking an incomplete method row navigates to its verification screen', async () => {
     mockProfileGet({ currentTier: 3, oauthVerifiedAt: null, oauthProvider: null });
     renderProfile();
     await waitFor(() => screen.getByRole('heading', { name: /^Profile$/i }));
 
-    fireEvent.click(screen.getByTestId('tier-row-2'));
+    fireEvent.click(screen.getByTestId('method-row-oauth'));
     expect(mockNavigate).toHaveBeenCalledWith('/verify/oauth', { state: { from: '/profile' } });
   });
 
   test('clicking the Tier 2 upgrade card navigates to /verify/oauth', async () => {
     mockProfileGet({ currentTier: 3, oauthVerifiedAt: null, oauthProvider: null });
     renderProfile();
-    await waitFor(() => screen.getByText(/Tier 2 — Connect Google or Apple/i));
+    await waitFor(() => screen.getByText(/Add Google or Apple/i));
 
-    fireEvent.click(screen.getByText(/Tier 2 — Connect Google or Apple/i));
+    fireEvent.click(screen.getByText(/Add Google or Apple/i));
     expect(mockNavigate).toHaveBeenCalledWith('/verify/oauth', { state: { from: '/profile' } });
   });
 

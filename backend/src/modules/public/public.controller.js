@@ -19,14 +19,16 @@ function buildVerificationHistory(user) {
     user.ecointerVerified,
   ].filter(Boolean).length;
 
+  // Public response: phone and OAuth share one event name so a lookup never reveals
+  // which sign-in method someone uses.
   // Either base method alone reaches Tier 3; whichever came second reached Tier 2.
   const { phoneVerifiedAt: phoneAt, oauthVerifiedAt: oauthAt } = user;
   const phoneWasSecond = Boolean(phoneAt && oauthAt) && new Date(phoneAt) > new Date(oauthAt);
   const oauthWasSecond = Boolean(phoneAt && oauthAt) && !phoneWasSecond;
 
   const candidates = [
-    { field: 'phoneVerifiedAt',      event: 'phone_verified',       tierAfter: phoneWasSecond ? 2 : 3 },
-    { field: 'oauthVerifiedAt',      event: 'oauth_verified',       tierAfter: oauthWasSecond ? 2 : 3 },
+    { field: 'phoneVerifiedAt',      event: 'base_method_verified', tierAfter: phoneWasSecond ? 2 : 3 },
+    { field: 'oauthVerifiedAt',      event: 'base_method_verified', tierAfter: oauthWasSecond ? 2 : 3 },
     { field: 'zkPassportVerifiedAt', event: 'zk_passport_verified', tierAfter: zkCount >= 2 ? 0 : 1 },
     { field: 'zkEmailVerifiedAt',    event: 'zk_email_verified',    tierAfter: zkCount >= 2 ? 0 : 1 },
     { field: 'pohVerifiedAt',        event: 'poh_verified',         tierAfter: zkCount >= 2 ? 0 : 1 },

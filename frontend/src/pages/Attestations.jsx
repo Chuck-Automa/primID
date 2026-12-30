@@ -105,12 +105,12 @@ export default function Attestations() {
         <h1 style={{ fontSize: '22px', fontWeight: 700, marginBottom: '24px' }}>Attestations</h1>
         <div style={{ padding: '20px', background: '#eaf4fb', borderRadius: '10px', borderLeft: '4px solid #457b9d' }}>
           <p style={{ fontSize: '15px', fontWeight: 600, marginBottom: '8px' }}>
-            {needsPhone ? 'Verify your phone number to unlock attestations' : 'Verify with Google or Apple to unlock attestations'}
+            {needsPhone ? 'Add your phone number to unlock attestations' : 'Add Google or Apple to unlock attestations'}
           </p>
           <p style={{ fontSize: '13px', color: '#555', marginBottom: '16px' }}>
             {needsPhone
-              ? 'Attestations require Tier 2.'
-              : 'Attestations require Tier 2. Connect Google or Apple to extend your session to 90 days and enable this feature.'}
+              ? 'Attestations require Tier 2. Your phone number is the method you have left to add.'
+              : 'Attestations require Tier 2. Google or Apple is the method you have left to add.'}
           </p>
           <button
             onClick={() => navigate(needsPhone ? '/verify/phone' : '/verify/oauth')}
@@ -120,7 +120,7 @@ export default function Attestations() {
               borderRadius: '8px', cursor: 'pointer',
             }}
           >
-            {needsPhone ? 'Verify your phone number' : 'Connect Google or Apple'}
+            {needsPhone ? 'Add your phone number' : 'Add Google or Apple'}
           </button>
         </div>
       </div>

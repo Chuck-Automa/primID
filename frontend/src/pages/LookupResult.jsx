@@ -2,25 +2,18 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import TierBadge from '../components/TierBadge';
 import { PLATFORMS } from '../data/platforms';
+import { tierLabel } from '../data/tiers';
 import api from '../services/api';
 
 const containerStyle = { padding: '76px 24px 100px' };
 
+// Public page: never say which sign-in method someone uses.
 const EVENT_LABELS = {
-  phone_verified:       'Phone OTP verified',
-  oauth_verified:       'OAuth verified (Google / Apple)',
+  base_method_verified: 'Sign-in method verified',
   zk_passport_verified: 'zkPassport proof verified',
   zk_email_verified:    'zkEmail proof verified',
   poh_verified:         'Proof of Humanity verified',
   ecointer_verified:   'Ecointer in-person verified',
-};
-
-const TIER_NAMES = {
-  0: 'Full Personhood',
-  1: 'Single CVA',
-  2: 'OAuth Verified',
-  3: 'Phone Verified',
-  null: 'Ghost',
 };
 
 function Collapsible({ label, count, onOpen, children }) {
@@ -146,9 +139,9 @@ export default function LookupResult() {
           <Collapsible label="Verification history" count={history.length}>
             {history.map((h, i) => (
               <div key={i} style={{ fontSize: '12px', color: '#555', marginBottom: '8px', display: 'flex', justifyContent: 'space-between' }}>
-                <span>{EVENT_LABELS[h.event] || h.event}</span>
+                <span>{EVENT_LABELS[h.event] || 'Verification completed'}</span>
                 <span style={{ color: '#888', marginLeft: '12px', whiteSpace: 'nowrap' }}>
-                  → Tier {h.tier} ({TIER_NAMES[h.tier]}) · {new Date(h.at).toLocaleDateString()}
+                  → {tierLabel(h.tier)} · {new Date(h.at).toLocaleDateString()}
                 </span>
               </div>
             ))}

@@ -1,11 +1,12 @@
 import React from 'react';
+import { tierLabel } from '../data/tiers';
 
 const TIER_CONFIG = {
-  0: { symbol: '●', label: 'Full Personhood', color: '#1a1a2e' },
-  1: { symbol: '◑', label: 'Single CVA', color: '#2d6a4f' },
-  2: { symbol: '▲', label: 'OAuth Verified', color: '#457b9d' },
-  3: { symbol: '■', label: 'Phone Verified', color: '#e76f51' },
-  null: { symbol: '○', label: 'Ghost', color: '#adb5bd' },
+  0: { symbol: '●', color: '#1a1a2e' },
+  1: { symbol: '◑', color: '#2d6a4f' },
+  2: { symbol: '▲', color: '#457b9d' },
+  3: { symbol: '■', color: '#e76f51' },
+  null: { symbol: '○', color: '#adb5bd' },
 };
 
 const REVOKED_COLOR = '#c0392b';
@@ -35,7 +36,7 @@ export default function TierBadge({ tier, size = 'medium', revoked = false }) {
       }}
     >
       <span style={{ fontSize: s.symbol, lineHeight: 1 }}>{config.symbol}</span>
-      <span style={{ fontSize: s.label, fontWeight: 600 }}>{config.label}</span>
+      <span style={{ fontSize: s.label, fontWeight: 600 }}>{tierLabel(tier)}</span>
     </div>
   );
 }
