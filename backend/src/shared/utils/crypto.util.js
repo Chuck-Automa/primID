@@ -44,17 +44,23 @@ function getAleKey() {
 }
 
 // ── Phone normalization ───────────────────────────────────────────────────────
+// E.164 allows 15 digits; the rest leaves room for spaces and punctuation.
+const MAX_PHONE_INPUT_LENGTH = 32;
+
 /**
  * Normalize a raw phone string to canonical E.164.
  * E.164 format is required at the API boundary — no region defaulting.
- * Throws Error('INVALID_PHONE') if the input is missing, lacks a '+' prefix,
- * or does not parse as a valid international number.
+ * Throws Error('INVALID_PHONE') if the input is not a string, is too long,
+ * lacks a '+' prefix, or does not parse as a valid international number.
  *
  * Must be called as the FIRST step in any code path that touches phone_number —
  * before HMAC computation, before encryption, before any DB operation.
  */
 function normalizePhone(raw) {
-  if (!raw || !raw.startsWith('+')) throw new Error('INVALID_PHONE');
+  // Callers pass untrusted JSON, so check the type before touching the value.
+  if (typeof raw !== 'string' || raw.length > MAX_PHONE_INPUT_LENGTH || !raw.startsWith('+')) {
+    throw new Error('INVALID_PHONE');
+  }
   const parsed = parsePhoneNumberFromString(raw);
   if (!parsed || !parsed.isValid()) throw new Error('INVALID_PHONE');
   return parsed.number; // canonical E.164, e.g. '+12025551234'

@@ -11,6 +11,9 @@ const registerValidation = [
     .notEmpty()
     .withMessage('phoneNumber is required')
     .bail()
+    .isString()
+    .withMessage('Please enter a valid phone number.')
+    .bail()
     .matches(/^\+/)
     .withMessage('Please enter a valid phone number.'),
   body('provider')
